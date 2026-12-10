@@ -10,7 +10,7 @@ Use one Next.js App Router app with TypeScript and Tailwind, and deploy on Verce
 
 | Slice | Proof before moving on |
 | --- | --- |
-| 0 · Start the project | Start from GitHub `main` and preserve its existing README and licence. Deploy the shell with real Supabase and one guest wallet per identity. Set the page title, description and icon. |
+| 0 · Start the project | Start from GitHub `main` and preserve its existing README and licence. Deploy the shell with real Supabase and one guest wallet per identity. Set the page title, description, icon and social preview. |
 | 1 · Open one timed room | Write the eligibility fixture checks first. Complete private assessment, optional private charity nomination, fictional stake, public preview and consent. Reserve the deposit once, set the fixed cutoff and pin the labelled illustrative room. Activity starts empty. |
 | 2 · Take both sides live | Finish Back and Doubt, confirmation and receipts, the real guest activity feed, reconnect, closure and void/refunds. Verify on two phones and a signed-out projector. Use the same shared link before and after cutoff. Submit only after the signed-out URL and metadata are ready. |
 | 3 · Ring the bell | After the two-phone proof, add a separate 90-second room with a capped soft close if time permits. Rehearse on a second host account. |
@@ -35,6 +35,18 @@ The final look depends on the screen choice. The health-focused concepts take cu
 - Confirm the exact chip amount and terms before showing the server receipt. [Kickstarter pledge](https://mobbin.com/explore/screens/c92196f6-5fbc-4f66-971b-c1aa4e6c8a55)
 - Label goal input units and show actual public fields before consent. [Any Distance goal settings](https://mobbin.com/explore/screens/fdfcbf5f-ffcd-4856-beac-df802fe0db10) · [ChatGPT sharing preview](https://mobbin.com/explore/flows/c10d00f2-0cf7-44e1-b6c0-cb5826f8e227)
 - Keep one link for the room and confirm when it is copied. [Chipotle group order link](https://mobbin.com/explore/flows/e7ef68fe-cb9a-416e-b9cd-111fffe224ff)
+
+## Social sharing
+
+- Use the [1200 × 630 share card](public/share/healthy-futures-og.png) for Open Graph and X large-image metadata on the landing page and public room. Resolve the image URL against the deployed origin so signed-out crawlers can fetch it. Verify both routes return the metadata and image without authentication.
+- Set the image alt text to “Healthy Futures. Bet on your own health with friends. Hit your goal to win longevity and cash. Miss it and your salary goes to charities you hate. Product concept. The demo uses play chips.”
+- Attach the [looping GIF](public/share/healthy-futures-story.gif) directly to social posts. It shows an example health goal, a salary stake, friends picking Back or Doubt, and both outcomes. The opening frame carries the full pitch if the GIF displays as a still.
+
+## Landing first screen
+
+- Lead with “Bet on your own health with friends.” Keep the rest of the pitch together under “Product concept” with “Win longevity and cash” and “Lose your salary to charities you hate.” Put “Demo uses play chips” beside that copy and the room actions.
+- On the pinned root and shared room link, show the labelled example goal, Singapore-time cutoff and Back and Doubt on the first phone screen while the market is open. Explain what each side risks before confirmation. After cutoff, show the locked room at the same URLs.
+- Check the signed-out first screen at 390 px and check for overflow at 320 px. In five seconds, a first-time visitor should be able to explain the goal and the two choices. Verify both actions from the shared link through to the play-chip receipt.
 
 ## Verification before submission
 

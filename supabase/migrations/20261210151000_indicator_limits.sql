@@ -12,6 +12,7 @@ declare
   example_change numeric;
   example_weeks integer;
   min_weeks integer;
+  capped numeric;
   breaches text[] := '{}';
 begin
   case p_goal_metric
@@ -40,7 +41,11 @@ begin
 
   min_weeks := floor_weeks;
   if pace is not null then
-    min_weeks := greatest(floor_weeks, ceil(least(p_goal_change, max_change) / pace)::integer);
+    -- Exact ceiling: numeric division rounds, so use the integer quotient and the remainder.
+    capped := least(p_goal_change, max_change);
+    min_weeks := greatest(
+      floor_weeks, (div(capped, pace) + case when capped % pace > 0 then 1 else 0 end)::integer
+    );
   end if;
 
   if p_goal_change > max_change then breaches := breaches || 'change_limit'::text; end if;
@@ -76,7 +81,11 @@ begin
   if p_goal_metric in ('ldl', 'systolic_bp') and p_clinician_guided is not true then
     raise exception 'Confirm that you set this goal with a clinician before listing.';
   end if;
-  if public.assess_indicator(p_goal_metric, p_goal_change, p_weeks)->>'eligible' is distinct from 'true' then
+  -- Limits apply to new listings. An account that already owns a room cannot create another:
+  -- the call below returns that room for an exact retry and refuses anything else.
+  if not exists (select 1 from health_private.ownership where actor = auth.uid())
+    and public.assess_indicator(p_goal_metric, p_goal_change, p_weeks)->>'eligible' is distinct from 'true'
+  then
     raise exception 'The goal does not meet the demo limits for this indicator.';
   end if;
 

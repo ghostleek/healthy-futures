@@ -73,6 +73,10 @@ begin
   assessment := public.assess_indicator('weekly_activity', 150, 4);
   assert assessment->>'reason' = 'pace_limit' and assessment->>'min_weeks' = '5', 'pace needs five weeks for +150';
   assert public.assess_indicator('weekly_activity', 60, 3)->>'min_weeks' = '4', 'four-week floor';
+  assert (public.assess_indicator('weekly_activity', 120, 4)->>'eligible')::boolean, 'exact pace boundary passes';
+  assert public.assess_indicator('weekly_activity', 120.01, 4)->>'min_weeks' = '5';
+  assert public.assess_indicator('weekly_activity', 120.0000000000000001, 4)->>'reason' = 'pace_limit',
+    'the pace ceiling is exact beyond 16 decimal places';
   assert public.assess_indicator('weekly_activity', 60, 27)->>'reason' = 'duration_limit';
   assert (public.assess_indicator('weekly_activity', 60, 26)->>'eligible')::boolean, 'exact duration cap passes';
 
@@ -110,6 +114,41 @@ begin
     assert sqlerrm = 'The goal does not meet the demo limits for this indicator.', sqlerrm;
   end;
   assert not exists (select 1 from public.rooms where slug = 'indicator-too-fast');
+end;
+$$;
+reset role;
+
+-- A room accepted before the limits existed: its owner's exact retry still returns it.
+insert into health_private.wallets (actor, restricted_reserve)
+values ('50000000-0000-4000-8000-000000000008', 4000);
+insert into public.rooms (
+  slug, challenger_name, loss_kg, weeks, opened_at, cutoff_at, goal_date, stake_chips, goal_metric, goal_change
+) values (
+  'indicator-legacy', 'Legacy Host', null, 4, clock_timestamp(), clock_timestamp() + interval '1 day',
+  current_date + 28, 1000, 'ldl', 1
+);
+insert into health_private.ownership (actor, slug) values ('50000000-0000-4000-8000-000000000008', 'indicator-legacy');
+
+set local role authenticated;
+do $$
+declare
+  cutoff timestamptz;
+  room jsonb;
+begin
+  select cutoff_at into cutoff from public.rooms where slug = 'indicator-legacy';
+  perform set_config('request.jwt.claim.sub', '50000000-0000-4000-8000-000000000008', true);
+  room := public.open_indicator_market('indicator-legacy', 'Legacy Host', 'ldl',
+    1, 4, 20, cutoff, true, true, true, null);
+  assert room->>'slug' = 'indicator-legacy' and room->>'weeks' = '4', 'exact retry returns the accepted room';
+
+  perform set_config('request.jwt.claim.sub', '50000000-0000-4000-8000-000000000007', true);
+  begin
+    perform public.open_indicator_market('indicator-new-short', 'Test Host', 'ldl',
+      1, 4, 20, cutoff, true, true, true, null);
+    raise exception 'new four-week LDL goal was accepted';
+  exception when raise_exception then
+    assert sqlerrm = 'The goal does not meet the demo limits for this indicator.', sqlerrm;
+  end;
 end;
 $$;
 reset role;

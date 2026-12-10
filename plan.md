@@ -27,7 +27,7 @@ Make and push a focused commit as each working change lands. Deploy working slic
 
 ## Visual direction
 
-The final look depends on the screen choice. The health-focused concepts take cues from shareable activity art, warm achievement illustrations and a clear path to the goal. [Any Distance share activity](https://mobbin.com/explore/screens/5677b6b8-35de-419d-9f00-637cb6341653) · [Headspace achievements](https://mobbin.com/explore/screens/e822a459-b5ee-479a-8ddc-4afe77921de8) · [Gentler Streak product screens](https://gentlerstories.com/gentlerstreak)
+Use the editorial ink direction from the spec review across the landing page, challenge room and share assets. The [art style reference](artstyle.md) records the palette and type and links to the two-person illustration and matching profile portrait SVGs.
 
 ## Interaction references
 

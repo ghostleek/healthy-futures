@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="91 40 128 128" role="img" aria-label="Black and white illustrated portrait of Alex">
+  <defs><clipPath id="alex-round"><circle cx="155" cy="104" r="61"/></clipPath></defs>
+  <g clip-path="url(#alex-round)" stroke="#191b16" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 0)">
+    <circle cx="155" cy="104" r="62" fill="#f3f2ea" stroke="none"/>
+    <g transform="translate(5 5) translate(150 105) scale(.86) translate(-150 -105)">
+      <path d="M93 201c8-9 15-18 23-22l25-8c6 8 14 13 22 13 9 0 17-5 22-13l24 8c10 3 21 9 30 22Z" fill="#191b16" stroke-width="2.8"/>
+      <path d="M135 173c5 12 16 19 29 19s24-7 27-18" fill="none" stroke="#fffefa" stroke-width="1.65"/>
+
+<path d="M143 149c2 11 1 17-4 23 2 10 12 16 24 15 12 0 19-7 21-15-7-6-8-13-8-24" fill="#fffefa" stroke-width="2.7"/>
+<path d="M147 157c4 6 10 9 17 10" fill="none" stroke-width="1.45"/>
+
+
+<path d="M127 81c6-12 19-20 34-20 16 0 29 11 31 25 2 7 0 13 3 19 2 5 5 10 5 14-1 3-5 5-9 5-4 22-17 37-31 38-17 1-32-13-36-31-6-16-5-37 3-50Z" fill="#fffefa" stroke-width="2.7"/>
+<path d="M125 118c-5-1-9-7-12-14-3-7-4-17-1-24 2-6 7-10 11-12 1-7 10-14 17-14 6-7 16-8 24-6 8-5 23-3 30 4 6 6 6 13 0 19-8 9-21 10-29 3-3 8-10 15-17 18-4 2-8 2-13 3-1 9-5 17-10 23Z" fill="#191b16" stroke-width="2.7"/>
+<path d="M134 112c-5-6-12-4-13 2-2 6 3 15 9 16" fill="#fffefa" stroke-width="2.3"/>
+<path d="M126 114c2 0 4 3 4 7m21-14c5-2 9-2 13 0m13-3c4-2 8-2 11 0m-11 9c0 5 1 9 3 13-1 2-3 3-6 3m-13 10c6 4 14 4 20-1" fill="none" stroke-width="1.85"/>
+<path d="M159 114v2m25-5v2" fill="none" stroke-width="2.8"/>
+<path d="M123 80c4-9 13-15 22-16m5-6c8-3 13-3 18-2" stroke="#fffefa" stroke-width="1.35" opacity=".83"/>
+
+    </g>
+  </g>
+  <circle cx="155" cy="104" r="61" fill="none" stroke="#191b16" stroke-width="1.5"/>
+</svg>

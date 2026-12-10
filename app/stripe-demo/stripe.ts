@@ -26,7 +26,21 @@ export async function stripeTestSession(key: string, path = "", options?: Reques
     cache: "no-store",
     signal: AbortSignal.timeout(8_000),
   });
-  if (!response.ok) return null;
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null) as {
+      error?: { type?: string; code?: string; param?: string };
+    } | null;
+    const safe = (value: string | null | undefined) =>
+      value && /^[a-zA-Z0-9_.\[\]-]{1,80}$/.test(value) ? value : undefined;
+    console.warn("Stripe test Checkout request rejected", {
+      status: response.status,
+      requestId: safe(response.headers.get("request-id")),
+      type: safe(payload?.error?.type),
+      code: safe(payload?.error?.code),
+      param: safe(payload?.error?.param),
+    });
+    return null;
+  }
   const session = await response.json() as Session;
   return session.livemode === false ? session : null;
 }

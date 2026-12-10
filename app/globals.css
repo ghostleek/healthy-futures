@@ -316,3 +316,44 @@ input:not([type="checkbox"]), select {
 @media (max-width: 400px) {
   .host-inputs { grid-template-columns: 1fr; }
 }
+
+.indicator-options { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.host-form legend { margin-bottom: 6px; }
+.indicator-option {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 64px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.indicator-option:has(input:checked) { border-color: var(--ink); background: var(--pink-soft); }
+.indicator-option:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.indicator-option input[type="radio"] {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 3px 0 0;
+  padding: 0;
+  accent-color: #b50059;
+}
+.indicator-option span { display: grid; gap: 2px; }
+.indicator-option small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.goal-guide {
+  display: grid;
+  gap: 6px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--wash);
+}
+.goal-guide summary { min-height: 44px; padding-block: 11px; font-weight: 700; cursor: pointer; }
+.goal-guide ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.goal-guide a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 520px) {
+  .indicator-options { grid-template-columns: 1fr; }
+}

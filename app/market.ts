@@ -2,12 +2,97 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export type Side = "back" | "doubt";
 
+type GoalGuide = {
+  name: string;
+  amountLabel: string;
+  unit: string;
+  clinician: boolean;
+  exampleLabel: string;
+  example: { change: number; weeks: number } | null;
+  maxChange: number | null;
+  minWeeks: number;
+  maxWeeks: number | null;
+  limits: string;
+  notice: string | null;
+  sources: Array<{ label: string; url: string }>;
+};
+
+// Display copy for the limits enforced in Postgres (assess_goal and assess_indicator).
+// The database is the authority; evidence.md explains each number.
 export const goalMetrics = {
-  weight: { name: "Weight loss", amountLabel: "Goal loss (kg)", clinician: false },
-  ldl: { name: "LDL cholesterol", amountLabel: "Planned decrease (mmol/L)", clinician: true },
-  systolic_bp: { name: "Systolic blood pressure", amountLabel: "Planned decrease (mmHg)", clinician: true },
-  weekly_activity: { name: "Weekly physical activity", amountLabel: "Additional active minutes per week", clinician: false },
-} as const;
+  weight: {
+    name: "Weight loss",
+    amountLabel: "Goal loss (kg)",
+    unit: "kg",
+    clinician: false,
+    exampleLabel: "About 0.5 kg a week",
+    example: null,
+    maxChange: null,
+    minWeeks: 1,
+    maxWeeks: null,
+    limits: "At most 1 kg a week and 10% of your starting weight. Open to a BMI of 23 or more.",
+    notice: null,
+    sources: [
+      { label: "NICE CG189: how much weight to lose", url: "https://www.nice.org.uk/guidance/cg189/ifp/chapter/How-much-weight-should-you-lose" },
+      { label: "WHO expert consultation, Lancet 2004: BMI for Asian populations", url: "https://pubmed.ncbi.nlm.nih.gov/14726171/" },
+      { label: "SingHealth: how much weight to lose", url: "https://www.healthxchange.sg/how-to-prevent/weight-management/how-much-weight-to-lose-and-how-to-lose-it" },
+    ],
+  },
+  weekly_activity: {
+    name: "Weekly physical activity",
+    amountLabel: "Extra active minutes a week",
+    unit: "minutes a week",
+    clinician: false,
+    exampleLabel: "60 more minutes a week in 8 weeks",
+    example: { change: 60, weeks: 8 },
+    maxChange: 300,
+    minWeeks: 4,
+    maxWeeks: 26,
+    limits: "Up to 300 extra minutes a week, adding no more than 30 minutes each week. 4 to 26 weeks.",
+    notice: null,
+    sources: [
+      { label: "WHO 2020 physical activity guidelines, Br J Sports Med", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/" },
+      { label: "ACSM position stand, Med Sci Sports Exerc 2011", url: "https://pubmed.ncbi.nlm.nih.gov/21694556/" },
+      { label: "TRIPPA trial in Singapore, Lancet Diabetes Endocrinol 2016", url: "https://doi.org/10.1016/S2213-8587(16)30284-4" },
+    ],
+  },
+  systolic_bp: {
+    name: "Systolic blood pressure",
+    amountLabel: "Planned decrease (mmHg)",
+    unit: "mmHg",
+    clinician: true,
+    exampleLabel: "5 mmHg lower in 8 weeks",
+    example: { change: 5, weeks: 8 },
+    maxChange: 10,
+    minWeeks: 8,
+    maxWeeks: 26,
+    limits: "Up to 10 mmHg. 8 to 26 weeks.",
+    notice: "Set this with your clinician. Don’t start, stop or change medication for this goal.",
+    sources: [
+      { label: "DASH trial, N Engl J Med 1997", url: "https://pubmed.ncbi.nlm.nih.gov/9099655/" },
+      { label: "DASH subgroup analysis, Arch Intern Med 1999", url: "https://jamanetwork.com/journals/jamainternalmedicine/article-abstract/414643" },
+      { label: "ACC/AHA 2019 prevention guideline, Circulation, table 7", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8351755/table/T7" },
+    ],
+  },
+  ldl: {
+    name: "LDL cholesterol",
+    amountLabel: "Planned decrease (mmol/L)",
+    unit: "mmol/L",
+    clinician: true,
+    exampleLabel: "0.5 mmol/L lower in 12 weeks",
+    example: { change: 0.5, weeks: 12 },
+    maxChange: 1,
+    minWeeks: 6,
+    maxWeeks: 26,
+    limits: "Up to 1.0 mmol/L. 6 to 26 weeks.",
+    notice: "Set this with your clinician. Don’t start, stop or change medication for this goal.",
+    sources: [
+      { label: "AHA/ACC 2018 cholesterol guideline, Circulation", url: "https://doi.org/10.1161/CIR.0000000000000625" },
+      { label: "Guideline summary, Am Fam Physician 2019", url: "https://www.aafp.org/pubs/afp/issues/2019/0501/p589.html" },
+      { label: "Dietary portfolio trial, JAMA 2011", url: "https://pubmed.ncbi.nlm.nih.gov/21862744/" },
+    ],
+  },
+} satisfies Record<string, GoalGuide>;
 
 export type GoalMetric = keyof typeof goalMetrics;
 

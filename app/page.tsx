@@ -1,0 +1,42 @@
+import Image from "next/image";
+import Link from "next/link";
+import { readMarket } from "./market";
+import { Room } from "./room";
+
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const { room, unavailable } = await readMarket("alex");
+
+  return (
+    <main id="main-content">
+      <section className="hero" aria-labelledby="home-title" data-enter>
+        <div className="hero-copy">
+          <h1 id="home-title">Will you win the bet on your health?</h1>
+          <p>Or lose your physique, $ and rep?</p>
+          <div className="hero-actions">
+            <Link className="button button-primary" href="/new">Make a promise <span aria-hidden="true">↗</span></Link>
+            <Link className="button" href="/c/alex">View Alex’s challenge</Link>
+          </div>
+        </div>
+        <Image
+          className="hero-art"
+          src="/art/health-futures-duo.svg"
+          alt=""
+          width={560}
+          height={370}
+          priority
+        />
+      </section>
+
+      <div id="alex" className="featured-room">
+        {room ? <Room initialRoom={room} initialClock={Date.now()} firstPage /> : (
+          <section className="notice" aria-label="Challenge availability">
+            <h2>Will Alex succeed?</h2>
+            <p>{unavailable ? "The room is temporarily unavailable." : "The room is opening soon."}</p>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

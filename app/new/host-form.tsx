@@ -115,6 +115,7 @@ export function HostForm() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const submitGuard = useRef(false);
+  const goalVersion = useRef(0);
   const client = marketClient();
   const guide = goalMetrics[metric];
   const weekCount = Number(weeksInput);
@@ -135,6 +136,7 @@ export function HostForm() {
       return;
     }
 
+    const version = goalVersion.current;
     const values = new FormData(event.currentTarget);
     const name = String(values.get("name") ?? "").trim();
     const cutoff = new Date(`${String(values.get("cutoff"))}:00+08:00`);
@@ -174,6 +176,7 @@ export function HostForm() {
           p_weeks: weeks,
         };
         const check = await client.rpc("assess_goal", weightGoal);
+        if (version !== goalVersion.current) return;
         if (check.error) throw check.error;
         const result = check.data as Assessment | null;
         if (!result?.eligible) {
@@ -199,6 +202,7 @@ export function HostForm() {
         const check = await client.rpc("assess_indicator", {
           p_goal_metric: metric, p_goal_change: change, p_weeks: weeks,
         });
+        if (version !== goalVersion.current) return;
         if (check.error) throw check.error;
         const result = check.data as IndicatorAssessment | null;
         if (!result?.eligible) {
@@ -262,7 +266,13 @@ export function HostForm() {
 
   return (
     <>
-      <form className="host-form" onSubmit={preview} hidden={Boolean(listing)}>
+      <form
+        className="host-form"
+        onSubmit={preview}
+        // A verdict for inputs that have since changed is dropped rather than shown.
+        onInput={() => { goalVersion.current += 1; }}
+        hidden={Boolean(listing)}
+      >
         <fieldset>
           <legend className="eyebrow">What do you want to change?</legend>
           <div className="indicator-options">

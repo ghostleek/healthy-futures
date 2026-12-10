@@ -88,6 +88,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 .site-label, .eyebrow, .quiet { font-size: 13px; color: var(--muted); }
 .site-label, .eyebrow { font-weight: 700; }
+.site-nav { display: flex; align-items: center; gap: clamp(6px, 1.6vw, 14px); }
+.account-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
 .quiet { overflow-wrap: anywhere; }
 
 .button {
@@ -294,6 +296,7 @@ input:not([type="checkbox"]), select {
 
 @media (max-width: 390px) {
   .wordmark { font-size: 20px; }
+  .site-nav .site-label { font-size: 11px; text-align: right; }
   .avatar { width: 44px; }
   .room h1, .room h2 { font-size: 27px; }
   .room-heading .quiet, .room-heading .eyebrow { font-size: 11px; }

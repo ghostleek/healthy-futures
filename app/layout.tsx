@@ -52,7 +52,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <span className="wordmark-dot" aria-hidden="true" />
               Health Futures
             </Link>
-            <span className="site-label">Play chips only</span>
+            <div className="site-nav">
+              <span className="site-label">Play chips only</span>
+              <Link className="text-link account-link" href="/account">Account</Link>
+            </div>
           </header>
           {children}
           <footer className="site-footer">

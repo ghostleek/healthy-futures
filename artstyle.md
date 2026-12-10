@@ -6,16 +6,17 @@ Use the original editorial ink illustrations from the revised **Review Healthy F
 
 | Role | Colour |
 | --- | --- |
-| Paper | `#fffdfa` |
-| Ink | `#20211f` |
+| Paper | `#fffaf0` |
+| Ink | `#1b1c17` |
 | Secondary text | `#51564e` |
 | Rules | `#d9dad0` |
 | Neutral wash | `#f4f2e9` |
-| Brand mark | `#ff489c` |
+| Brand ink accent | `#ff489c` |
+| Poster and campaign total accent | `#e9fa73` |
 | Back | `#ffe0ee` |
 | Doubt | `#f6e4d7` |
 
-Use **Space Grotesk 700** for headlines and large pot figures, and **DM Sans** for body copy and controls. The share card uses **Instrument Serif italic 400** for “with friends.” Use fine rules and low-radius corners. Pair the pink and peach fills with explicit Back and Doubt labels.
+Use **Space Grotesk 700** for headlines and large pot figures, and **DM Sans** for body copy and controls. Use ink outlines, offset shadows and low-radius corners. Pair the pink and peach fills with explicit Back and Doubt labels.
 
 ## Illustration references
 
@@ -24,4 +25,4 @@ Use **Space Grotesk 700** for headlines and large pot figures, and **DM Sans** f
 
 The SVGs use ink `#191b16` and cream `#fffefa`. The hero adds pink `#ff489c`, and the portrait uses a `#f3f2ea` background inside its circle.
 
-Give the pitch and the pair comparable space on the landing page. On the challenge page, show the portrait, goal and play-chip pot above the parallel Back and Doubt columns. Use the pink-accented pair on the 1200 × 630 app share card and keep the play-chip qualifier legible at thumbnail size.
+Give the pitch and the pair comparable space on the landing page. In the challenge room, frame the goal alongside the S$ total and Back and Doubt actions. Keep the simulated currency label visible on the 1200 × 630 share card.

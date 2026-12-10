@@ -1,0 +1,100 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 68px);
+  padding: clamp(28px, 6vw, 80px) clamp(16px, 4.6vw, 48px);
+  border-bottom: 1px solid var(--ink);
+}
+
+.copy h1 {
+  font: 700 clamp(42px, 7.15vw, 94px)/.94 var(--display);
+  letter-spacing: -.06em;
+}
+
+.copy h1 span { display: block; }
+
+.copy p {
+  max-width: 39ch;
+  margin-top: clamp(14px, 2vw, 26px);
+  font-size: clamp(16px, 2vw, 21px);
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 20px;
+}
+
+.actions a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
+.actions a:first-child { border-radius: 6px; padding-inline: 16px; box-shadow: 3px 3px 0 var(--ink); }
+.actions a:first-child:hover { transform: translateY(-2px); }
+.actions a:first-child:active { transform: translateY(2px); }
+.actions a:last-child:hover { text-decoration-thickness: 2px; }
+
+.poster {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  place-items: center;
+  aspect-ratio: 1.2;
+  margin: 0 6px 6px 0;
+  overflow: hidden;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--lime);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.poster::before,
+.poster::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.poster::before {
+  width: 86%;
+  right: -12%;
+  top: -17%;
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 0 0 15px var(--lime), 0 0 0 16px var(--ink);
+  background: var(--pink);
+}
+
+.poster::after {
+  width: 54%;
+  left: -13%;
+  bottom: -29%;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+
+.illustration {
+  width: 108%;
+  max-width: none;
+  height: auto;
+  transform: translateY(4%);
+  object-fit: contain;
+}
+
+@media (max-width: 680px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 24px; }
+  .copy h1 { font-size: clamp(45px, 11vw, 72px); }
+  .poster { aspect-ratio: auto; height: clamp(152px, 47vw, 260px); }
+  .illustration { width: min(100%, 420px); height: 120%; position: absolute; }
+}
+
+@media (max-width: 385px) {
+  .actions { gap: 3px 10px; margin-top: 13px; }
+  .actions a { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actions a:first-child:hover { transform: none; }
+}

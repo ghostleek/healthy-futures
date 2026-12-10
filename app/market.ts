@@ -2,6 +2,11 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export type Side = "back" | "doubt";
 
+// Each existing ledger unit is one simulated Singapore dollar.
+export const positionAmounts = [10, 50, 100] as const;
+export const hostBudget = 5_000;
+export const initialGuestBalance = 1_000;
+
 export const goalMetrics = {
   weight: { name: "Weight loss", amountLabel: "Goal loss (kg)", clinician: false },
   ldl: { name: "LDL cholesterol", amountLabel: "Planned decrease (mmol/L)", clinician: true },
@@ -47,7 +52,7 @@ export function goalSummary(metric: GoalMetric | undefined, change: number | str
     case "weekly_activity":
       return `Add ${change} minutes of activity per week in ${duration}`;
     default:
-      return `${change} kg in ${duration}`;
+      return `Lose ${change} kg in ${duration}`;
   }
 }
 
@@ -118,10 +123,23 @@ export function marketIntentId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-const chipNumber = new Intl.NumberFormat("en-SG");
+const wholeDollar = new Intl.NumberFormat("en-SG", { maximumFractionDigits: 0 });
 
-export function chips(value: number) {
-  return chipNumber.format(value);
+export function formatMoney(amount: number) {
+  return `S$${wholeDollar.format(amount)}`;
+}
+
+export function positionErrorMessage(message: string) {
+  switch (message) {
+    case "Sign in before placing chips.":
+      return "Sign in before taking a side.";
+    case "Choose Back or Doubt and 10, 50 or 100 chips.":
+      return `Choose Back or Doubt and an amount (${positionAmounts.map(formatMoney).join(", ")}).`;
+    case "Your wallet does not have enough play chips.":
+      return "Your simulated balance is too low for this amount.";
+    default:
+      return message;
+  }
 }
 
 const cutoffFormat = new Intl.DateTimeFormat("en-SG", {

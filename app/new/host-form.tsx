@@ -1,11 +1,14 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
-  chips, cutoffLabel, goalLabel, goalMetrics, goalSummary, marketClient, marketIntentId,
+  cutoffLabel, formatMoney, goalLabel, goalMetrics, goalSummary, hostBudget, marketClient, marketIntentId,
   type GoalMetric,
 } from "../market";
+import styles from "./host.module.css";
+
+const hostStakes = Array.from({ length: 10 }, (_, index) => hostBudget * (index + 1) / 10);
 
 type Goal = {
   p_height_cm: number;
@@ -29,12 +32,13 @@ type IndicatorGoal = {
 type Listing = {
   p_slug: string;
   p_challenger_name: string;
-  p_stake_percent: number;
   p_cutoff_at: string;
   p_is_adult: boolean;
   p_weeks: number;
   p_charity: string | null;
 } & ((Goal & WeightChecks) | IndicatorGoal);
+
+type Preview = { listing: Listing; stake: number };
 
 type Assessment = {
   eligible: boolean;
@@ -84,11 +88,14 @@ function readError(cause: unknown, fallback: string) {
 export function HostForm() {
   const router = useRouter();
   const [metric, setMetric] = useState<GoalMetric>("weight");
-  const [listing, setListing] = useState<Listing | null>(null);
+  const [draft, setDraft] = useState<Preview | null>(null);
+  const listing = draft?.listing;
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const submitGuard = useRef(false);
+  const previewButton = useRef<HTMLButtonElement>(null);
+  const focusPreview = useCallback((heading: HTMLHeadingElement | null) => heading?.focus(), []);
   const client = marketClient();
   const selectedMetric = goalMetrics[metric];
 
@@ -110,6 +117,11 @@ export function HostForm() {
 
     const weeks = Number(values.get("weeks"));
     const isAdult = values.get("adult") === "on";
+    const stake = Number(values.get("stake"));
+    if (!hostStakes.includes(stake)) {
+      setError("Choose a stake from the available amounts.");
+      return;
+    }
 
     submitGuard.current = true;
     setPending(true);
@@ -165,15 +177,17 @@ export function HostForm() {
         return;
       }
 
-      setListing({
-        ...goal,
-        p_slug: `goal-${marketIntentId().slice(0, 12)}`,
-        p_challenger_name: name,
-        p_stake_percent: Number(values.get("stake")),
-        p_cutoff_at: cutoff.toISOString(),
-        p_is_adult: isAdult,
-        p_weeks: weeks,
-        p_charity: String(values.get("charity") ?? "").trim() || null,
+      setDraft({
+        stake,
+        listing: {
+          ...goal,
+          p_slug: `goal-${marketIntentId().slice(0, 12)}`,
+          p_challenger_name: name,
+          p_cutoff_at: cutoff.toISOString(),
+          p_is_adult: isAdult,
+          p_weeks: weeks,
+          p_charity: String(values.get("charity") ?? "").trim() || null,
+        },
       });
       setConsent(false);
     } catch (cause) {
@@ -186,7 +200,7 @@ export function HostForm() {
 
   async function open(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!consent || !listing || !client || submitGuard.current) return;
+    if (!consent || !draft || !listing || !client || submitGuard.current) return;
     submitGuard.current = true;
     setPending(true);
     setError("");
@@ -200,7 +214,11 @@ export function HostForm() {
       }
 
       const rpc = "p_goal_metric" in listing ? "open_indicator_market" : "open_market";
-      const opened = await client.rpc(rpc, { ...listing, p_public_consent: consent });
+      const opened = await client.rpc(rpc, {
+        ...listing,
+        p_stake_percent: draft.stake * 100 / hostBudget,
+        p_public_consent: consent,
+      });
       if (opened.error) throw opened.error;
       if (!opened.data?.slug) throw new Error("We couldn’t confirm that your challenge opened. Try again.");
       router.push(`/c/${opened.data.slug}`);
@@ -213,38 +231,43 @@ export function HostForm() {
 
   return (
     <>
-      <form className="host-form" onSubmit={preview} hidden={Boolean(listing)}>
-        <label>
-          Public alias
-          <input name="name" maxLength={24} autoComplete="nickname" required />
-        </label>
-        <label>
-          Health indicator
-          <select value={metric} onChange={(event) => {
-            setMetric(event.target.value as GoalMetric);
-            setError("");
-          }}>
-            {Object.entries(goalMetrics).map(([value, option]) => (
-              <option key={value} value={value}>{option.name}</option>
-            ))}
-          </select>
-        </label>
-        <p className="quiet">{metric === "weight"
-          ? "Starting weight, height and attestations are private."
-          : "Enter the planned change only. Keep individual readings and test results private."}</p>
-        <div className="host-inputs">
-          {metric === "weight" && (
-            <>
-              <label>Height (cm)<input name="height" type="number" min="0.01" step="any" required /></label>
-              <label>Starting weight (kg)<input name="weight" type="number" min="0.01" step="any" required /></label>
-            </>
-          )}
-          <label key={metric}>{selectedMetric.amountLabel}
-            <input name={metric === "weight" ? "loss" : "change"} type="number" min={metric === "weight" ? "0.01" : "0"} step="any" required />
-          </label>
-          <label>Weeks<input name="weeks" type="number" min="1" step="1" required /></label>
-        </div>
-        <fieldset>
+      <form className={styles.form} onSubmit={preview} hidden={Boolean(draft)}>
+        <fieldset className={styles.fields}>
+          <legend className={styles.sectionTitle}>Your health goal</legend>
+          <div className={styles.inputs}>
+            <label>
+              Public alias
+              <input name="name" maxLength={24} autoComplete="nickname" required />
+            </label>
+            <label>
+              Health indicator
+              <select value={metric} onChange={(event) => {
+                setMetric(event.target.value as GoalMetric);
+                setError("");
+              }}>
+                {Object.entries(goalMetrics).map(([value, option]) => (
+                  <option key={value} value={value}>{option.name}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className="quiet">{metric === "weight"
+            ? "Starting weight, height and attestations stay private."
+            : "Enter the planned change only. Keep individual readings and test results private."}</p>
+          <div className={styles.inputs}>
+            {metric === "weight" && (
+              <>
+                <label>Height (cm)<input name="height" type="number" min="0.01" step="any" required /></label>
+                <label>Starting weight (kg)<input name="weight" type="number" min="0.01" step="any" required /></label>
+              </>
+            )}
+            <label key={metric}>{selectedMetric.amountLabel}
+              <input name={metric === "weight" ? "loss" : "change"} type="number" min={metric === "weight" ? "0.01" : "0"} step="any" required />
+            </label>
+            <label>Weeks<input name="weeks" type="number" min="1" step="1" required /></label>
+          </div>
+        </fieldset>
+        <fieldset className={styles.checks}>
           <legend className="eyebrow">Eligibility checks</legend>
           <label className="checkbox"><input type="checkbox" name="adult" />I’m 18 or older.</label>
           {metric === "weight" && (
@@ -260,41 +283,44 @@ export function HostForm() {
             </label>
           )}
         </fieldset>
-        <div className="host-inputs">
+        <fieldset className={styles.fields}>
+          <legend className={styles.sectionTitle}>Your stake and cutoff</legend>
+          <div className={styles.inputs}>
+            <label>
+              Host stake
+              <select className={styles.moneyInput} name="stake" defaultValue={hostBudget}>
+                {hostStakes.map((amount) => <option key={amount} value={amount}>{formatMoney(amount)}</option>)}
+              </select>
+            </label>
+            <label>Entry cutoff (Singapore time)<input name="cutoff" type="datetime-local" required /></label>
+          </div>
           <label>
-            Stake (% of 5,000 play chips)
-            <select name="stake" defaultValue="100">
-              {Array.from({ length: 10 }, (_, index) => (index + 1) * 10).map((percent) => (
-                <option key={percent} value={percent}>{percent}%</option>
-              ))}
-            </select>
+            Private charity nomination (optional)
+            <input name="charity" maxLength={100} aria-describedby="charity-hint" />
           </label>
-          <label>Entry cutoff (Singapore time)<input name="cutoff" type="datetime-local" required /></label>
-        </div>
-        <label>
-          Private charity nomination (optional)
-          <input name="charity" maxLength={100} />
-        </label>
-        <p className="quiet">On a miss, any play chips left after Doubt payouts go to its simulated total.</p>
-        {error && !listing && <p className="form-error" role="alert">{error}</p>}
-        <button className="button button-primary" type="submit" disabled={pending}>
-          {pending ? "Checking goal…" : "Preview listing"}
+          <p className="quiet" id="charity-hint">If you miss your goal, any stake left after Doubt payouts goes into a simulated charity total.</p>
+        </fieldset>
+        {error && !draft && <p className="form-error" role="alert">{error}</p>}
+        <button ref={previewButton} className="button button-primary" type="submit" disabled={pending}>
+          {pending ? "Checking goal…" : "Preview challenge"}
         </button>
       </form>
 
-      {listing && (
-        <form className="host-form" onSubmit={open}>
-          <p className="eyebrow">Public listing preview</p>
-          <h2>Will {listing.p_challenger_name} succeed?</h2>
-          <p>{"p_goal_metric" in listing
-            ? goalSummary(listing.p_goal_metric, listing.p_goal_change, listing.p_weeks)
-            : goalSummary("weight", listing.p_loss_kg, listing.p_weeks)}</p>
-          <dl className="room-facts">
-            <div><dt>Take a side by</dt><dd>{cutoffLabel(listing.p_cutoff_at)}</dd></div>
-            <div><dt>Goal date</dt><dd>{goalLabel(targetDate(listing.p_weeks))}</dd></div>
-            <div><dt>Stake</dt><dd>{chips(50 * listing.p_stake_percent)} play chips</dd></div>
-          </dl>
-          <p className="quiet">Private charity nomination · {listing.p_charity || "None"}</p>
+      {draft && listing && (
+        <form className={styles.form} onSubmit={open}>
+          <section className={styles.preview} aria-labelledby="challenge-preview">
+            <p className="eyebrow">Public challenge preview</p>
+            <h2 ref={focusPreview} id="challenge-preview" tabIndex={-1}>Will {listing.p_challenger_name} succeed?</h2>
+            <p>{"p_goal_metric" in listing
+              ? goalSummary(listing.p_goal_metric, listing.p_goal_change, listing.p_weeks)
+              : goalSummary("weight", listing.p_loss_kg, listing.p_weeks)}</p>
+            <dl className={styles.facts}>
+              <div className={styles.previewStake}><dt>Host stake</dt><dd>{formatMoney(draft.stake)}</dd></div>
+              <div><dt>Take a side by</dt><dd>{cutoffLabel(listing.p_cutoff_at)}</dd></div>
+              <div><dt>Goal date</dt><dd>{goalLabel(targetDate(listing.p_weeks))}</dd></div>
+            </dl>
+          </section>
+          {listing.p_charity && <p className="quiet">Private charity nomination · {listing.p_charity}</p>}
           <label className="checkbox">
             <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
             I agree to publish the fields shown in the public preview.
@@ -305,9 +331,10 @@ export function HostForm() {
               {pending ? "Opening challenge…" : "Open challenge"}
             </button>
             <button className="button" type="button" disabled={pending} onClick={() => {
-              setListing(null);
+              setDraft(null);
               setError("");
-            }}>Edit listing</button>
+              requestAnimationFrame(() => previewButton.current?.focus());
+            }}>Edit challenge</button>
           </div>
         </form>
       )}

@@ -17,6 +17,12 @@ Use one Next.js App Router app with TypeScript and Tailwind, and deploy on Verce
 
 Make and push a focused commit as each working change lands. Deploy working slices to the project URL and verify the signed-out experience after each deploy.
 
+## Dollar-first campaign update
+
+1. Keep the stored integer ledger and RPC contract. Interpret each stored unit as one whole simulated Singapore dollar.
+2. Put the campaign total and Back/Doubt amounts next to the goal. Use the existing editorial ink illustrations with a stronger pink, ink and lime palette.
+3. Show dollar amounts for guest position selection, confirmations, receipts, private balances, activity and host setup. Use local synthetic data to check both sides and host setup, then inspect the desktop and mobile layouts.
+
 ## Technical decisions
 
 - **Goal assessment.** Keep one pure assessment in Postgres using `numeric` for exact comparisons. The private form can request the same verdict used inside the listing transaction. Compare before display rounding, validate all four attestations on the listing request and discard raw measurement inputs after validation for the illustrative event flow. Keep these inputs out of request logging, public payloads and fixtures that go to GitHub. A browser RPC must be unable to bypass the same server checks.
@@ -31,21 +37,22 @@ Use the editorial ink direction from the spec review across the landing page, ch
 
 ## Interaction references
 
-- Keep the two choices clear and label chip share separately from participant count. [Stadium Live question](https://mobbin.com/explore/screens/959fc917-12d1-4974-836d-9a9ad57cdcad) · [Pick Percentages](https://mobbin.com/explore/screens/25ab366f-9d7a-4451-a437-f551e8d872e3)
-- Confirm the exact chip amount and terms before showing the server receipt. [Kickstarter pledge](https://mobbin.com/explore/screens/c92196f6-5fbc-4f66-971b-c1aa4e6c8a55)
+- Lead with the campaign total and place its actions nearby. Keep supporter activity underneath. [GoFundMe campaign](https://www.gofundme.com/f/be-the-reason-220-children-eat-today-please-donate-now) · [Give.Asia campaign](https://give.asia/campaign/help-migrant-worker-nagaraj-heal)
+- Keep the two choices clear and label the money split separately from participant count. [Stadium Live question](https://mobbin.com/explore/screens/959fc917-12d1-4974-836d-9a9ad57cdcad) · [Pick Percentages](https://mobbin.com/explore/screens/25ab366f-9d7a-4451-a437-f551e8d872e3)
+- Confirm the exact S$ amount and terms before showing the server receipt. [Kickstarter pledge](https://mobbin.com/explore/screens/c92196f6-5fbc-4f66-971b-c1aa4e6c8a55)
 - Label goal input units and show actual public fields before consent. [Any Distance goal settings](https://mobbin.com/explore/screens/fdfcbf5f-ffcd-4856-beac-df802fe0db10) · [ChatGPT sharing preview](https://mobbin.com/explore/flows/c10d00f2-0cf7-44e1-b6c0-cb5826f8e227)
 - Keep one link for the room and confirm when it is copied. [Chipotle group order link](https://mobbin.com/explore/flows/e7ef68fe-cb9a-416e-b9cd-111fffe224ff)
 
 ## Social sharing
 
-- Use the [1200 × 630 share card](public/share/health-futures-pink.png) for Open Graph and X large-image metadata on the landing page and public room. Resolve the image URL against the deployed origin so signed-out crawlers can fetch it. Verify both routes return the metadata and image without authentication.
-- Set the image alt text to “Health Futures. Will you win the bet on your health? Play chips only.”
+- Use the [1200 × 630 share card](public/share/health-futures-sgd.png) for Open Graph and X large-image metadata on the landing page and public room. Resolve the image URL against the deployed origin so signed-out crawlers can fetch it. Verify both routes return the metadata and image without authentication.
+- Set the image alt text to “Health Futures. Put your goal on the line. Simulated Singapore dollars.”
 
 ## Landing first screen
 
-- Lead with “Will you win the bet on your health?” and “Or lose your physique, $ and rep?” Show “Play chips only” with the pitch and room actions.
-- On the pinned root and shared room link, show the labelled example goal, Singapore-time cutoff and Back and Doubt on the first phone screen while the market is open. Explain what each side risks before confirmation. After cutoff, show the locked room at the same URLs.
-- Check the signed-out first screen at 390 px and check for overflow at 320 px. In five seconds, a first-time visitor should be able to explain the goal and the two choices. Verify both actions from the shared link through to the play-chip receipt.
+- Lead with “Put your goal on the line.” Explain the simulated S$ stakes with the pitch and room actions.
+- Feature the example room on the root and lead with the example goal, Singapore-time cutoff and Back and Doubt on the shared room link. Explain what each side risks before confirmation. After cutoff, show the locked room at the same URLs.
+- Check the signed-out first screen at 390 px and check for overflow at 320 px. In five seconds, a first-time visitor should be able to explain the goal and the two choices. Verify both actions from the shared link through to the S$ receipt.
 
 ## Verification before submission
 

@@ -196,7 +196,7 @@ export function AccountForm() {
     return (
       <form className="host-form" onSubmit={submit("link")}>
         <h2>Keep your guest wallet</h2>
-        <p>Add and verify an email to keep your play chips and positions when you sign in later.</p>
+        <p>Add and verify an email to keep your simulated balance and positions when you sign in later.</p>
         <label>Email<input type="email" name="email" autoComplete="email" defaultValue={user?.new_email} required /></label>
         {message}
         <div className="form-actions">

@@ -4,11 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  chips, cutoffLabel, goalLabel, goalSummary, marketClient, marketIntentId, refreshMarket,
+  cutoffLabel, formatMoney, goalLabel, goalSummary, initialGuestBalance, marketClient,
+  marketIntentId, positionAmounts, positionErrorMessage, refreshMarket,
   type Guest, type Market, type Position, type Receipt, type Side,
 } from "./market";
 
-const amounts = [10, 50, 100];
+const sides = ["back", "doubt"] as const;
+const sideLabel = { back: "Back", doubt: "Doubt" };
 
 type Intent = {
   p_slug: string;
@@ -27,32 +29,29 @@ type Draft = {
 };
 
 const prompts = {
-  back: "Pay your pledge if the challenger succeeds.",
-  doubt: "Risk chips for a possible profit if the challenger misses.",
+  back: "Your pledge goes to the challenger if they succeed.",
+  doubt: "Your stake can earn a profit if the challenger misses.",
 };
 
-function Team({ side, positions, total, heading: Heading }: {
+function Team({ side, positions, heading: Heading }: {
   side: Side;
   positions: Position[];
-  total: number;
   heading: "h2" | "h3";
 }) {
+  const title = side === "back" ? "Backers" : "Doubters";
   return (
-    <section className={`team team-${side}`} aria-label={side === "back" ? "Betting for" : "Betting against"}>
-      <div className="team-title">
-        <Heading>{side === "back" ? "Betting for" : "Betting against"}</Heading>
-        <span>{chips(total)} chips</span>
-      </div>
+    <section className={`campaign-team campaign-team-${side}`} aria-label={title}>
+      <Heading>{title}</Heading>
       {positions.length ? (
-        <ul className="position-list">
+        <ul className="campaign-ledger">
           {positions.map((entry, index) => (
             <li key={`${index}-${entry.alias}`}>
               <span>{entry.alias}</span>
-              <span className="chip-count">{chips(entry.chips)}</span>
+              <strong>{formatMoney(entry.chips)}</strong>
             </li>
           ))}
         </ul>
-      ) : <p className="empty-side">No positions yet.</p>}
+      ) : <p className="quiet">Nobody on this side yet.</p>}
     </section>
   );
 }
@@ -187,7 +186,10 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
   const percent = stake ? (room.back_total / stake) * 100 : 0;
   const isOpen = room.status === "open" && Date.parse(room.cutoff_at) > clock;
   const canTakeSide = isOpen && !guest?.is_owner;
-  const closedLabel = room.status === "void" ? "Challenge withdrawn. Reserved chips returned." : "Positions closed";
+  const isWithdrawn = room.status === "void";
+  const closedLabel = isWithdrawn
+    ? "Challenge withdrawn. Reserved amounts were returned."
+    : "Entries are closed.";
   const roomLink = `/c/${slug}`;
 
   function begin(side: Side) {
@@ -280,7 +282,7 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
       setRetryOnly(uncertain);
       setError(uncertain || !message
         ? "We couldn’t confirm your position. Retry to check."
-        : message);
+        : positionErrorMessage(message));
     } finally {
       sending.current = false;
       setPending(false);
@@ -323,166 +325,197 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
   const showForm = draft && (isOpen || intent.current);
 
   return (
-    <section className="room" aria-labelledby="challenge-title">
-      <div className="room-heading">
-        <div className="challenger">
-          <Image src="/art/health-futures-avatar.svg" alt="" width={105} height={105} className="avatar" />
-          <div>
-            <p className="eyebrow">Illustrative challenge</p>
-            <Title id="challenge-title">Will {room.challenger_name} succeed?</Title>
-            <p className="goal">{goalSummary(room.goal_metric, room.goal_change ?? room.loss_kg, room.weeks)}</p>
+    <section className="room money-room" aria-labelledby="challenge-title">
+      <div className="campaign-main" data-enter>
+        <header className="campaign-intro">
+          <div className="campaign-host">
+            {slug === "alex" ? (
+              <Image src="/art/health-futures-avatar.svg" alt="" width={78} height={78} className="campaign-portrait" />
+            ) : (
+              <span className="campaign-portrait campaign-initial" aria-hidden="true">{Array.from(room.challenger_name)[0]}</span>
+            )}
+            <span>Illustrative challenge</span>
           </div>
-        </div>
-        <div className="pot" aria-live="polite">
-          <span className="eyebrow">Total betting pot</span>
-          <strong className="pot-number">{chips(stake)}</strong>
-          <span className="quiet">{room.status === "void" ? "Recorded guest play chips" : "Guest play chips"} · {room.participant_count} {room.participant_count === 1 ? "person" : "people"}</span>
-        </div>
-      </div>
 
-      <dl className="room-facts">
-        <div>
-          <dt>{isOpen ? "Take a side by" : "Cutoff"}</dt>
-          <dd><time dateTime={room.cutoff_at}>{cutoffLabel(room.cutoff_at)}</time></dd>
-        </div>
-        <div>
-          <dt>Goal date</dt>
-          <dd><time dateTime={room.goal_date}>{goalLabel(room.goal_date)}</time></dd>
-        </div>
-        <div>
-          <dt>Challenger’s stake</dt>
-          <dd>{chips(room.stake_chips)} play chips</dd>
-        </div>
-      </dl>
+          <Title id="challenge-title">Will {room.challenger_name} succeed?</Title>
+          <p className="campaign-goal">{goalSummary(room.goal_metric, room.goal_change ?? room.loss_kg, room.weeks)}</p>
 
-      {canTakeSide ? (
-        <div className="decision-grid">
-          {(["back", "doubt"] as const).map((choice) => (
-            <div key={choice}>
-              <button
-                className={`button decision-button decision-${choice}`}
-                type="button"
-                disabled={pending || retryOnly || Boolean(guest?.side && guest.side !== choice)}
-                onClick={() => begin(choice)}
-              >
-                {guest?.side === choice
-                  ? choice === "back" ? "Add to Back" : "Add to Doubt"
-                  : `${choice === "back" ? "Back" : "Doubt"} ${room.challenger_name}`}
-                <span aria-hidden="true">↗</span>
-              </button>
-              <p className="quiet">{prompts[choice]}</p>
+          <dl className="campaign-facts">
+            <div>
+              <dt>Challenger’s stake</dt>
+              <dd className="campaign-host-stake">{formatMoney(room.stake_chips)}</dd>
             </div>
-          ))}
-        </div>
-      ) : !isOpen && <p className="closed-note" role="status">{closedLabel}</p>}
+            <div>
+              <dt>{isOpen ? "Take a side by" : "Entry cutoff"}</dt>
+              <dd><time dateTime={room.cutoff_at}>{cutoffLabel(room.cutoff_at)}</time></dd>
+            </div>
+            <div>
+              <dt>Goal date</dt>
+              <dd><time dateTime={room.goal_date}>{goalLabel(room.goal_date)}</time></dd>
+            </div>
+          </dl>
+        </header>
 
-      {showForm && draft && (
-        <form className="position-form" onSubmit={submit} ref={form} tabIndex={-1} aria-label="Confirm position">
-          <SectionTitle>{draft.side === "back" ? "Back" : "Doubt"} {room.challenger_name}</SectionTitle>
-          <fieldset disabled={pending || retryOnly} className="amounts">
-            <legend>Play chips</legend>
-            <div className="amount-buttons">
-              {amounts.map((amount) => (
-                <button
-                  className="button amount-button"
-                  type="button"
-                  key={amount}
-                  aria-pressed={draft.amount === amount}
-                  onClick={() => setDraft({ ...draft, amount })}
-                >{amount}</button>
+        <div className="campaign-panel">
+          <div className="campaign-chart" aria-live="polite">
+            <div className="campaign-chart-head">
+              <span>Simulated SGD</span>
+              <span className={`campaign-status${isOpen ? " campaign-status-open" : ""}`}>
+                {isWithdrawn ? "Withdrawn" : isOpen ? "Open for entries" : "Entries closed"}
+              </span>
+            </div>
+            <strong className="campaign-total">{formatMoney(stake)}</strong>
+            <p className="campaign-total-label">
+              {isWithdrawn ? "Committed before withdrawal" : "Committed by guests"}
+              {" · "}{room.participant_count} {room.participant_count === 1 ? "person" : "people"}
+            </p>
+            <div
+              className={`campaign-meter${stake ? " campaign-meter-filled" : ""}`}
+              role="img"
+              aria-label={stake ? `Back ${Math.round(percent)}%, Doubt ${100 - Math.round(percent)}%` : "No money committed yet"}
+            >
+              <span style={{ width: `${percent}%` }} />
+            </div>
+            <dl className="campaign-split">
+              {sides.map((side) => (
+                <div className={`campaign-split-${side}`} key={side}>
+                  <dt>{sideLabel[side]}</dt>
+                  <dd>{formatMoney(side === "back" ? room.back_total : room.doubt_total)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          {canTakeSide ? (
+            <div className="campaign-choices">
+              {sides.map((choice) => (
+                <div key={choice}>
+                  <button
+                    className={`button campaign-choice campaign-choice-${choice}`}
+                    type="button"
+                    disabled={pending || retryOnly || Boolean(guest?.side && guest.side !== choice)}
+                    onClick={() => begin(choice)}
+                  >
+                    {guest?.side === choice ? `Add to ${sideLabel[choice]}` : `${sideLabel[choice]} ${room.challenger_name}`}
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                  <p>{prompts[choice]}</p>
+                </div>
               ))}
             </div>
-          </fieldset>
-          <p>{draft.side === "back"
-            ? `Reserve ${draft.amount} chips. Your pledge is paid if the challenger succeeds and returned if they miss.`
-            : `Risk ${draft.amount} chips. If the challenger misses, your stake is returned and you can earn up to ${draft.amount} chips in profit.`}
-          </p>
-          {!guest?.alias && (
-            <div className="identity-fields">
-              <label>
-                Public alias
-                <input
-                  name="alias"
-                  autoComplete="nickname"
-                  maxLength={24}
-                  required
-                  value={draft.alias}
-                  disabled={pending || retryOnly}
-                  onChange={(event) => setDraft({ ...draft, alias: event.target.value })}
-                />
-              </label>
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  required
-                  checked={draft.adult}
-                  disabled={pending || retryOnly}
-                  onChange={(event) => setDraft({ ...draft, adult: event.target.checked })}
-                />
-                I’m 18 or older.
-              </label>
+          ) : isWithdrawn && <p className="campaign-closed" role="status">Reserved amounts were returned.</p>}
+
+          {showForm && draft && (
+            <form className="position-form campaign-form" onSubmit={submit} ref={form} tabIndex={-1} aria-label="Confirm position">
+              <SectionTitle>{sideLabel[draft.side]} {room.challenger_name}</SectionTitle>
+              <fieldset disabled={pending || retryOnly}>
+                <legend>Choose a simulated amount</legend>
+                <p className="quiet">
+                  {guest ? `${formatMoney(guest.balance)} available` : `You start with ${formatMoney(initialGuestBalance)}.`}
+                </p>
+                <div className="amount-buttons">
+                  {positionAmounts.map((amount) => (
+                    <button
+                      className="button amount-button"
+                      type="button"
+                      key={amount}
+                      aria-pressed={draft.amount === amount}
+                      onClick={() => setDraft({ ...draft, amount })}
+                    >{formatMoney(amount)}</button>
+                  ))}
+                </div>
+              </fieldset>
+              <p>{draft.side === "back"
+                ? `Reserve ${formatMoney(draft.amount)}. Your pledge goes to the challenger on success or returns to you on a miss.`
+                : `Risk ${formatMoney(draft.amount)}. On a miss, you get your stake back and can earn up to ${formatMoney(draft.amount)} in profit.`}
+              </p>
+              {!guest?.alias && (
+                <div className="identity-fields">
+                  <label>
+                    Public alias
+                    <input
+                      name="alias"
+                      autoComplete="nickname"
+                      maxLength={24}
+                      required
+                      value={draft.alias}
+                      disabled={pending || retryOnly}
+                      onChange={(event) => setDraft({ ...draft, alias: event.target.value })}
+                    />
+                  </label>
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      required
+                      checked={draft.adult}
+                      disabled={pending || retryOnly}
+                      onChange={(event) => setDraft({ ...draft, adult: event.target.checked })}
+                    />
+                    I’m 18 or older.
+                  </label>
+                </div>
+              )}
+              {error && <p role="alert" className="form-error">{error}</p>}
+              <div className="form-actions">
+                <button className="button button-primary" type="submit" disabled={pending}>
+                  {pending ? "Confirming…" : retryOnly ? "Retry confirmation" : `Confirm ${formatMoney(draft.amount)}`}
+                </button>
+                <button className="button" type="button" disabled={pending || retryOnly} onClick={() => {
+                  setDraft(null);
+                  setError("");
+                  intent.current = null;
+                }}>Cancel</button>
+              </div>
+            </form>
+          )}
+
+          {receipt && !isWithdrawn && (
+            <div className="receipt campaign-receipt" role="status" tabIndex={-1} ref={receiptBlock}>
+              <strong>{formatMoney(receipt.amount)} reserved</strong>
+              <span>{sideLabel[receipt.side]} · {formatMoney(receipt.balance)} available</span>
             </div>
           )}
-          {error && <p role="alert" className="form-error">{error}</p>}
-          <div className="form-actions">
-            <button className="button button-primary" type="submit" disabled={pending}>
-              {pending ? "Confirming…" : retryOnly ? "Retry confirmation" : `Confirm ${draft.amount} chips`}
-            </button>
-            <button className="button" type="button" disabled={pending || retryOnly} onClick={() => {
-              setDraft(null);
-              setError("");
-              intent.current = null;
-            }}>Cancel</button>
-          </div>
-        </form>
-      )}
 
-      {receipt && room.status !== "void" && (
-        <div className="receipt" role="status" tabIndex={-1} ref={receiptBlock}>
-          <strong>{chips(receipt.amount)} chips reserved</strong>
-          <span>{receipt.side === "back" ? "Back" : "Doubt"} · {chips(receipt.balance)} chips available</span>
-        </div>
-      )}
-
-      <div className="team-grid">
-        <Team side="back" positions={room.backers ?? []} total={room.back_total} heading={SectionTitle} />
-        <Team side="doubt" positions={room.doubters ?? []} total={room.doubt_total} heading={SectionTitle} />
-      </div>
-
-      {stake > 0 && (
-        <div className="chip-share">
-          <span className="eyebrow">Share of chips</span>
-          <div className="chip-bar" aria-label={`Back ${Math.round(percent)}%, Doubt ${100 - Math.round(percent)}%`} role="img">
-            <span style={{ width: `${percent}%` }} />
+          <div className="campaign-share">
+            <button className="button" type="button" onClick={copyLink}>Copy challenge link</button>
+            {firstPage && <Link className="text-link" href={roomLink}>Open challenge</Link>}
+            <span role="status">{shareStatus}</span>
           </div>
         </div>
-      )}
-
-      {room.activity?.length > 0 && (
-        <section className="activity" aria-label="Latest activity">
-          <SectionTitle>Latest activity</SectionTitle>
-          <ul>
-            {room.activity.slice(0, 5).map((entry, index) => (
-              <li key={`${entry.at}-${index}`}>
-                <span>{entry.alias} {entry.side === "back" ? "backed" : "doubted"}</span>
-                <span>{chips(entry.chips)} chips</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <div className="share-row">
-        <button className="button" type="button" onClick={copyLink}>Copy challenge link</button>
-        {firstPage && <Link className="text-link" href={roomLink}>Open challenge</Link>}
-        <span role="status" className="quiet">{shareStatus}</span>
       </div>
 
-      {guest?.is_owner && room.status !== "void" && (
+      <div className="campaign-history">
+        <div className="campaign-teams">
+          {sides.map((side) => (
+            <Team
+              key={side}
+              side={side}
+              positions={(side === "back" ? room.backers : room.doubters) ?? []}
+              heading={SectionTitle}
+            />
+          ))}
+        </div>
+
+        {room.activity?.length > 0 && (
+          <section className="campaign-activity" aria-label="Latest activity">
+            <SectionTitle>Latest activity</SectionTitle>
+            <ul className="campaign-ledger">
+              {room.activity.slice(0, 5).map((entry, index) => (
+                <li key={`${entry.at}-${index}`}>
+                  <span>{entry.alias} {entry.side === "back" ? "backed" : "doubted"}</span>
+                  <strong>{formatMoney(entry.chips)}</strong>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      {guest?.is_owner && !isWithdrawn && (
         <div className="position-form">
           {voidConfirm ? (
             <>
-              <p>Return all reserved play chips and close the challenge.</p>
+              <p>Return every reserved amount and close the challenge.</p>
               {voidError && <p className="form-error" role="alert">{voidError}</p>}
               <div className="form-actions">
                 <button className="button" type="button" disabled={voiding} onClick={withdraw}>

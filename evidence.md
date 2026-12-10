@@ -38,9 +38,9 @@ The database is the authority. `open_market` and `open_indicator_market` re-run 
 
 ### LDL cholesterol
 
-- Timing: the 2018 AHA/ACC guideline has lipids rechecked 4 to 12 weeks after starting a statin or adjusting its dose, then every 3 to 12 months [11][12]. A goal shorter than about a month cannot be confirmed by a test.
+- Timing: the 2018 AHA/ACC guideline has lipids rechecked 4 to 12 weeks after starting a statin or adjusting its dose, then every 3 to 12 months [11][12]. That is a monitoring interval, not the earliest point at which a test can show a change.
 - Diet: a 6-month randomised trial of 351 people found that dietary-portfolio advice lowered LDL cholesterol more than low-saturated-fat advice [13].
-- Product rules: a 6-week floor inside the recheck window; a 1.0 mmol/L ceiling; a 0.5 mmol/L example. The ceiling is a judgement and needs clinical review. I could not open the trial's abstract to confirm its effect size, so no percentage is quoted here.
+- Product rules: a 6-week floor, chosen to sit inside that monitoring interval; a 1.0 mmol/L ceiling; a 0.5 mmol/L example. The ceiling is a judgement and needs clinical review. I could not open the trial's abstract to confirm its effect size, so no percentage is quoted here.
 
 ### All indicators
 

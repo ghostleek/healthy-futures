@@ -55,7 +55,7 @@ A challenge has a private owner, an optional private charity nomination and a pu
 
 ## Recoverable accounts and other health goals
 
-- Guests can continue to join an illustrative room without creating a password. They can verify an email and set a password on the same Supabase identity to retain access to their wallet. Switching to an existing account requires an explicit choice. GitHub sign-in and same-identity linking are available when the provider is configured.
+- Guests can join an illustrative room without an account. To save their play chips and bets, they verify an email and set a password on their existing Supabase account. Switching to an existing account requires confirmation. Public signup and password resets require a production email sender.
 - Hosts can choose weight loss, LDL cholesterol, systolic blood pressure or weekly physical activity. The weight path keeps its eligibility checks. LDL and systolic pressure goals require the host to confirm that they set the change with a clinician. The room publishes only the chosen indicator and planned change, with the host’s consent. The app does not collect raw lab or blood pressure readings or suggest clinical targets. [Singapore ACE lipid guidance](https://www.ace-hta.gov.sg/healthcare-professionals/ace-repository-for-clinical-guidelines/lipid-management-focus-on-cardiovascular-risk/) · [American Heart Association Life’s Essential 8](https://www.heart.org/en/healthy-living/healthy-lifestyle/lifes-essential-8)
 
 ## Measurable outcomes

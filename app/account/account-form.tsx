@@ -6,20 +6,46 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { marketClient } from "../market";
 
 type Method = "signin" | "signup" | "recovery";
-type Task = Method | "link" | "password" | "signout" | "github-signin" | "github-link";
+type Task = Method | "link" | "password" | "signout";
 
 const needsPasswordKey = "health_futures_needs_password";
-const githubEnabled = process.env.NEXT_PUBLIC_ENABLE_GITHUB_AUTH === "true";
+const recoveryKey = "health_futures_recovery_user";
 
 function verifiedEmail(user: User | null) {
   return Boolean(user?.email && user.email_confirmed_at);
 }
 
+function isGuest(user: User | null | undefined) {
+  return Boolean(user && !verifiedEmail(user) && (user.is_anonymous || user.user_metadata[needsPasswordKey] === true));
+}
+
 function errorMessage(cause: unknown) {
-  if (cause && typeof cause === "object" && "message" in cause && typeof cause.message === "string") {
-    return cause.message;
+  const code = cause && typeof cause === "object" && "code" in cause ? cause.code : undefined;
+  switch (code) {
+    case "email_exists":
+    case "identity_already_exists":
+    case "user_already_exists":
+      return "This email already has an account. Sign in or use another email.";
+    case "invalid_credentials":
+      return "Check your email and password and try again.";
+    case "email_not_confirmed":
+      return "Open the confirmation link in your email before signing in.";
+    case "over_email_send_rate_limit":
+    case "over_request_rate_limit":
+      return "Too many requests. Wait a few minutes and try again.";
+    case "email_address_not_authorized":
+      return "Email delivery is unavailable for this address.";
+    case "otp_expired":
+      return "This link has expired or was already used. Request a new one if needed.";
+    case "weak_password":
+      return "Choose a stronger password with at least 8 characters.";
+    case "same_password":
+      return "Choose a password you haven’t used for this account.";
+    case "reauthentication_needed":
+      return "Request a fresh password reset link and try again.";
+    default:
+      return "We couldn’t finish that account action. Try again.";
   }
-  return "We couldn’t finish that account action. Try again.";
 }
 
 export function AccountForm() {
@@ -28,7 +54,7 @@ export function AccountForm() {
   const [available, setAvailable] = useState(true);
   const [method, setMethod] = useState<Method>("signin");
   const [switchAccount, setSwitchAccount] = useState(false);
-  const [recover, setRecover] = useState(false);
+  const [recoveryUser, setRecoveryUser] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -44,24 +70,29 @@ export function AccountForm() {
       return;
     }
 
-    if (callback.has("error") || query.has("error")) {
-      const code = callback.get("error_code") ?? query.get("error_code");
-      setError(code === "identity_already_exists"
-        ? "That identity already belongs to an account. Use another method to save your guest wallet."
-        : code === "otp_expired"
-          ? "This verification link is invalid or has expired. Request a new link."
-          : "We couldn’t complete that sign-in. Try again.");
-    }
+    const callbackError = callback.has("error") || query.has("error");
+    const callbackCode = callback.get("error_code") ?? query.get("error_code");
+    setRecoveryUser(window.sessionStorage.getItem(recoveryKey));
 
     const { data } = client.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
-      if (event === "PASSWORD_RECOVERY") setRecover(true);
+      if (event === "PASSWORD_RECOVERY" && session?.user.id) {
+        window.sessionStorage.setItem(recoveryKey, session.user.id);
+        setRecoveryUser(session.user.id);
+      }
       if (event === "SIGNED_OUT") {
-        setRecover(false);
+        window.sessionStorage.removeItem(recoveryKey);
+        setRecoveryUser(null);
         setSwitchAccount(false);
         setMethod("signin");
       }
-      setReady(true);
+      if (event === "INITIAL_SESSION") {
+        if (callbackError) {
+          setError(errorMessage({ code: callbackCode }));
+          window.history.replaceState(window.history.state, "", window.location.pathname);
+        }
+        setReady(true);
+      }
     });
 
     return () => data.subscription.unsubscribe();
@@ -69,67 +100,64 @@ export function AccountForm() {
 
   async function run(task: Task, values?: FormData) {
     if (busy.current) return;
-    const github = task === "github-signin" || task === "github-link";
-    if (github && !githubEnabled) return;
     const client = marketClient();
     if (!client) return;
 
     const email = String(values?.get("email") ?? "").trim();
     const password = String(values?.get("password") ?? "");
     const redirectTo = new URL("/account", window.location.origin).href;
-    if ((task === "signin" || task === "recovery") && user?.is_anonymous && values?.get("switch") !== "on") {
-      return;
-    }
-
     busy.current = true;
     setPending(true);
     setError("");
     setNotice("");
 
     try {
-      if (github) {
-        const { data, error } = await client.auth.getSession();
-        if (error) throw error;
-        const current = data.session?.user;
-        if (task === "github-link" ? !current?.is_anonymous || current.id !== user?.id : current) {
-          setError("Your sign-in changed. Refresh the page and try again.");
-          return;
-        }
-        const options = { redirectTo };
-        const result = task === "github-link"
-          ? await client.auth.linkIdentity({ provider: "github", options })
-          : await client.auth.signInWithOAuth({ provider: "github", options });
-        if (result.error) throw result.error;
-      } else if (task === "signup") {
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      const current = data.session?.user;
+      if (current?.id !== user?.id) {
+        setError("Your sign-in changed. Refresh the page and try again.");
+        return;
+      }
+      if ((task === "signin" || task === "recovery") && isGuest(current) && values?.get("switch") !== "on") return;
+
+      if (task === "signup") {
+        if (current) return;
         const result = await client.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
         if (result.error) throw result.error;
-        if (!result.data.session) setNotice("Check your email for a link to confirm your account.");
+        if (!result.data.session) {
+          setMethod("signin");
+          setNotice("Check your email for a confirmation link, then sign in.");
+        }
       } else if (task === "signin") {
         const result = await client.auth.signInWithPassword({ email, password });
         if (result.error) throw result.error;
+        window.sessionStorage.removeItem(recoveryKey);
+        setRecoveryUser(null);
         setSwitchAccount(false);
       } else if (task === "recovery") {
         const result = await client.auth.resetPasswordForEmail(email, { redirectTo });
         if (result.error) throw result.error;
         setNotice("If an account uses this address, you’ll receive a password reset link.");
       } else if (task === "link") {
-        if (!user?.is_anonymous || verifiedEmail(user)) return;
+        if (!isGuest(current)) return;
         const result = await client.auth.updateUser({
           email, data: { [needsPasswordKey]: true },
         }, { emailRedirectTo: redirectTo });
         if (result.error) throw result.error;
-        setNotice("Check your email for a verification link. Then set a password to finish saving your wallet.");
+        setNotice(`Check ${email} for a verification link. Open it to set your password.`);
       } else if (task === "password") {
-        const current = await client.auth.getUser();
-        if (current.error) throw current.error;
-        if (current.data.user?.id !== user?.id || !verifiedEmail(current.data.user)) {
+        const verified = await client.auth.getUser();
+        if (verified.error) throw verified.error;
+        if (!choosePassword || verified.data.user?.id !== user?.id || !verifiedEmail(verified.data.user)) {
           setError("Verify your email before setting a password.");
           return;
         }
         const result = await client.auth.updateUser({ password, data: { [needsPasswordKey]: false } });
         if (result.error) throw result.error;
-        setRecover(false);
-        setNotice("Password saved. Sign in with your email from any device.");
+        window.sessionStorage.removeItem(recoveryKey);
+        setRecoveryUser(null);
+        setNotice(recovering ? "Password updated." : "Account saved. Your play chips and bets are ready on any device.");
         await client.auth.refreshSession();
       } else {
         const result = await client.auth.signOut({ scope: "local" });
@@ -137,7 +165,7 @@ export function AccountForm() {
         setNotice("Signed out on this device.");
       }
     } catch (cause) {
-      setError(github ? "GitHub sign-in couldn’t start. Try again or use email." : errorMessage(cause));
+      setError(errorMessage(cause));
     } finally {
       busy.current = false;
       setPending(false);
@@ -160,9 +188,9 @@ export function AccountForm() {
   if (!ready) return <p role="status">Checking sign-in…</p>;
   if (!available) return <p role="status">Sign-in is temporarily unavailable.</p>;
 
-  const guest = Boolean(user?.is_anonymous && !verifiedEmail(user));
-  const hasGithub = user?.identities?.some((identity) => identity.provider === "github");
-  const choosePassword = verifiedEmail(user) && (recover || (!hasGithub && user?.user_metadata[needsPasswordKey] === true));
+  const guest = isGuest(user);
+  const recovering = Boolean(user && user.id === recoveryUser);
+  const choosePassword = verifiedEmail(user) && (recovering || user?.user_metadata[needsPasswordKey] === true);
   const message = error
     ? <p className="form-error" role="alert">{error}</p>
     : notice && <p role="status">{notice}</p>;
@@ -170,11 +198,11 @@ export function AccountForm() {
   if (choosePassword) {
     return (
       <form className="host-form" onSubmit={submit("password")}>
-        <h2>Set a password</h2>
-        <p>Email verified for {user?.email}.</p>
+        <h2>{recovering ? "Reset your password" : "Set a password"}</h2>
+        <p>{user?.email}</p>
         <label>New password<input type="password" name="password" autoComplete="new-password" minLength={8} required /></label>
         {message}
-        <button className="button button-primary" disabled={pending}>Save password</button>
+        <button className="button button-primary" disabled={pending}>{pending ? "Saving…" : "Save password"}</button>
       </form>
     );
   }
@@ -182,7 +210,7 @@ export function AccountForm() {
   if (user && !guest) {
     return (
       <section className="host-form" aria-label="Your account">
-        <p>{hasGithub ? "Signed in with GitHub." : <>Signed in as <strong>{user.email}</strong>.</>}</p>
+        <p>Signed in as <strong>{user.email}</strong>.</p>
         {message}
         <div className="form-actions">
           <Link className="button button-primary" href="/c/alex">Return to challenge</Link>
@@ -195,15 +223,15 @@ export function AccountForm() {
   if (guest && !switchAccount) {
     return (
       <form className="host-form" onSubmit={submit("link")}>
-        <h2>Keep your guest wallet</h2>
-        <p>Add and verify an email to keep your play chips and positions when you sign in later.</p>
+        <h2>Save your play chips</h2>
+        <p>Verify your email, then set a password to keep your play chips and bets on any device.</p>
         <label>Email<input type="email" name="email" autoComplete="email" defaultValue={user?.new_email} required /></label>
+        {user?.new_email && !message && <p role="status">Open the verification link we sent to {user.new_email}.</p>}
         {message}
         <div className="form-actions">
-          <button className="button button-primary" disabled={pending}>Send verification link</button>
-          {githubEnabled && (
-            <button className="button" type="button" disabled={pending} onClick={() => void run("github-link")}>Link GitHub to keep this wallet</button>
-          )}
+          <button className="button button-primary" disabled={pending}>
+            {pending ? "Sending…" : user?.new_email ? "Send another link" : "Send verification link"}
+          </button>
           <button className="button" type="button" disabled={pending} onClick={() => {
             selectMethod("signin");
             setSwitchAccount(true);
@@ -233,17 +261,14 @@ export function AccountForm() {
       {guest && (
         <label className="checkbox">
           <input type="checkbox" name="switch" required />
-          I understand that switching accounts ends access to this unsaved guest wallet in this browser.
+          I understand that switching accounts here will lose access to my guest play chips and bets.
         </label>
       )}
       {message}
       <button className="button button-primary" disabled={pending}>
-        {method === "signin" ? "Sign in" : method === "signup" ? "Create account" : "Send reset link"}
+        {pending ? "Please wait…" : method === "signin" ? "Sign in" : method === "signup" ? "Create account" : "Send reset link"}
       </button>
       <div className="form-actions">
-        {method === "signin" && !guest && githubEnabled && (
-          <button className="button" type="button" disabled={pending} onClick={() => void run("github-signin")}>Continue with GitHub</button>
-        )}
         {method === "signin" && !guest && (
           <button className="button" type="button" disabled={pending} onClick={() => selectMethod("signup")}>Create account</button>
         )}
@@ -254,7 +279,10 @@ export function AccountForm() {
           <button className="button" type="button" disabled={pending} onClick={() => selectMethod("signin")}>Back to sign-in</button>
         )}
         {guest ? (
-          <button className="button" type="button" disabled={pending} onClick={() => setSwitchAccount(false)}>Keep guest wallet</button>
+          <button className="button" type="button" disabled={pending} onClick={() => {
+            selectMethod("signin");
+            setSwitchAccount(false);
+          }}>Keep my play chips</button>
         ) : <Link className="text-link" href="/c/alex">Continue as guest</Link>}
       </div>
     </form>

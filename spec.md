@@ -1,8 +1,8 @@
-# Healthy Futures live market
+# Health Futures live market
 
 Spec Kit · 10 December 2026
 
-Healthy Futures lets adult guests take either side of an illustrative fitness goal with fictional play chips. Guests can join during the demo or from the same link until a fixed cutoff.
+Health Futures lets adult guests take either side of an illustrative fitness goal with fictional play chips. Guests can join during the demo or from the same link until a fixed cutoff.
 
 ## User scenarios and acceptance
 

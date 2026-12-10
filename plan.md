@@ -1,4 +1,4 @@
-# Healthy Futures implementation plan
+# Health Futures implementation plan
 
 Spec Kit · 10 December 2026 · [Feature spec](spec.md)
 
@@ -27,7 +27,7 @@ Make and push a focused commit as each working change lands. Deploy working slic
 
 ## Visual direction
 
-Use the editorial ink direction from the spec review across the landing page, challenge room and share assets. The [art style reference](artstyle.md) records the palette and type and links to the two-person illustration and matching profile portrait SVGs.
+Use the editorial ink direction from the spec review across the landing page, challenge room and share assets. The [art style reference](artstyle.md) records the pink palette and type and links to the two-person illustration and matching profile portrait SVGs.
 
 ## Interaction references
 
@@ -38,13 +38,12 @@ Use the editorial ink direction from the spec review across the landing page, ch
 
 ## Social sharing
 
-- Use the [1200 × 630 share card](public/share/healthy-futures-og.png) for Open Graph and X large-image metadata on the landing page and public room. Resolve the image URL against the deployed origin so signed-out crawlers can fetch it. Verify both routes return the metadata and image without authentication.
-- Set the image alt text to “Healthy Futures. Bet on your own health with friends. Hit your goal to win longevity and cash. Miss it and your salary goes to charities you hate. Product concept. The demo uses play chips.”
-- Attach the [looping GIF](public/share/healthy-futures-story.gif) directly to social posts. It shows an example health goal, a salary stake, friends picking Back or Doubt, and both outcomes. The opening frame carries the full pitch if the GIF displays as a still.
+- Use the [1200 × 630 share card](public/share/health-futures-pink.png) for Open Graph and X large-image metadata on the landing page and public room. Resolve the image URL against the deployed origin so signed-out crawlers can fetch it. Verify both routes return the metadata and image without authentication.
+- Set the image alt text to “Health Futures. Will you win the bet on your health? Play chips only.”
 
 ## Landing first screen
 
-- Lead with “Bet on your own health with friends.” Keep the rest of the pitch together under “Product concept” with “Win longevity and cash” and “Lose your salary to charities you hate.” Put “Demo uses play chips” beside that copy and the room actions.
+- Lead with “Will you win the bet on your health?” and “Or lose your physique, $ and rep?” Show “Play chips only” with the pitch and room actions.
 - On the pinned root and shared room link, show the labelled example goal, Singapore-time cutoff and Back and Doubt on the first phone screen while the market is open. Explain what each side risks before confirmation. After cutoff, show the locked room at the same URLs.
 - Check the signed-out first screen at 390 px and check for overflow at 320 px. In five seconds, a first-time visitor should be able to explain the goal and the two choices. Verify both actions from the shared link through to the play-chip receipt.
 

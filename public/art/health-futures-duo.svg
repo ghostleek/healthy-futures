@@ -4,7 +4,7 @@
   </defs>
   <g stroke="#191b16" stroke-linejoin="round" stroke-linecap="round">
     <path d="M57 276c32-3 62-3 91-2m159 1c30-2 62-1 91 2" fill="none" stroke-width="1.3"/>
-    <path d="M222 91c4 10 9 14 20 16-11 3-15 8-17 19-3-10-8-14-18-18 10-3 13-8 15-17Z" fill="#e6f99c" stroke-width="1.85"/>
+    <path d="M222 91c4 10 9 14 20 16-11 3-15 8-17 19-3-10-8-14-18-18 10-3 13-8 15-17Z" fill="#ff489c" stroke-width="1.85"/>
     <path d="M86 109c-8-4-14-9-18-15m11 28c-7-1-13-1-18 0m327-14c7-6 11-11 13-18m-9 30c6-2 12-2 18-2" fill="none" stroke-width="1.5"/>
     <g clip-path="url(#duo-bottom)">
       <path d="M223 287c2-27 3-49 8-68 7-25 20-34 37-40l21-8c8 8 16 12 21 12 9 0 16-6 21-13l23 9c21 8 34 24 38 50l8 58Z" fill="#fffefa" stroke-width="2.8"/>

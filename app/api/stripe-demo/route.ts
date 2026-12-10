@@ -27,7 +27,6 @@ export async function POST(request: NextRequest) {
 
     const body = new URLSearchParams({
       mode: "payment",
-      "payment_method_types[0]": "card",
       "line_items[0][price_data][currency]": "sgd",
       "line_items[0][price_data][unit_amount]": "100",
       "line_items[0][price_data][product_data][name]": "Health Futures test checkout",

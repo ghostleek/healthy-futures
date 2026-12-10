@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { stripeTestKey } from "./stripe-demo/stripe";
 import "./globals.css";
 
 const origin = process.env.NEXT_PUBLIC_SITE_URL
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {children}
           <footer className="site-footer">
             <span>Adults only · Play chips only · Not medical advice</span>
+            {stripeTestKey() && <Link className="text-link" href="/stripe-demo">Stripe test checkout</Link>}
           </footer>
         </div>
       </body>

@@ -31,7 +31,7 @@ begin
     if clinician then
       begin
         perform public.open_indicator_market('indicator-' || metric, 'Test Host', metric,
-          1, 4, 20, cutoff, true, false, true, 'Private charity');
+          1, 8, 20, cutoff, true, false, true, 'Private charity');
         raise exception 'unguided clinical indicator was accepted';
       exception when raise_exception then
         assert sqlerrm = 'Confirm that you set this goal with a clinician before listing.';
@@ -40,7 +40,7 @@ begin
 
     begin
       perform public.open_indicator_market('indicator-' || metric, 'Test Host', metric,
-        1, 4, 20, cutoff, true, clinician, false, 'Private charity');
+        1, 8, 20, cutoff, true, clinician, false, 'Private charity');
       raise exception 'indicator goal was accepted without consent';
     exception when raise_exception then
       assert sqlerrm = 'Approve the public preview before opening.';
@@ -48,15 +48,68 @@ begin
 
     -- Use a public slug without underscores.
     room := public.open_indicator_market('indicator-' || replace(metric, '_', '-'), 'Test Host', metric,
-      1, 4, 20, cutoff, true, clinician, true, 'Private charity');
+      1, 8, 20, cutoff, true, clinician, true, 'Private charity');
     assert room->>'goal_metric' = metric and room->>'goal_change' = '1';
     assert room->'loss_kg' = 'null'::jsonb;
     assert room->>'stake_chips' = '1000';
     assert room = public.open_indicator_market('indicator-' || replace(metric, '_', '-'), 'Test Host', metric,
-      1, 4, 20, cutoff, true, clinician, true, 'Private charity'), 'retry returns the existing room';
+      1, 8, 20, cutoff, true, clinician, true, 'Private charity'), 'retry returns the existing room';
     assert not (room ? 'clinician_guided' or room ? 'charity');
     assert position('Private charity' in room::text) = 0;
   end loop;
+end;
+$$;
+reset role;
+
+set local role anon;
+do $$
+declare
+  assessment jsonb;
+begin
+  -- Weekly activity: at most +300 minutes, at most +30 a week each week, 4 to 26 weeks.
+  assert (public.assess_indicator('weekly_activity', 300, 10)->>'eligible')::boolean, 'exact activity cap and pace pass';
+  assessment := public.assess_indicator('weekly_activity', 301, 11);
+  assert assessment->>'reason' = 'change_limit' and assessment->>'max_change' = '300';
+  assessment := public.assess_indicator('weekly_activity', 150, 4);
+  assert assessment->>'reason' = 'pace_limit' and assessment->>'min_weeks' = '5', 'pace needs five weeks for +150';
+  assert public.assess_indicator('weekly_activity', 60, 3)->>'min_weeks' = '4', 'four-week floor';
+  assert public.assess_indicator('weekly_activity', 60, 27)->>'reason' = 'duration_limit';
+  assert (public.assess_indicator('weekly_activity', 60, 26)->>'eligible')::boolean, 'exact duration cap passes';
+
+  -- Systolic blood pressure: at most 10 mmHg, 8 to 26 weeks.
+  assert (public.assess_indicator('systolic_bp', 10, 8)->>'eligible')::boolean, 'exact pressure cap passes';
+  assert public.assess_indicator('systolic_bp', 10.1, 8)->>'reason' = 'change_limit';
+  assert public.assess_indicator('systolic_bp', 5, 7)->>'reason' = 'pace_limit';
+  assessment := public.assess_indicator('systolic_bp', 80, 1);
+  assert assessment->'breaches' = '["change_limit","pace_limit"]'::jsonb, 'show both limits';
+
+  -- LDL cholesterol: at most 1.0 mmol/L, 6 to 26 weeks.
+  assert (public.assess_indicator('ldl', 1.0, 6)->>'eligible')::boolean, 'exact LDL cap passes';
+  assert public.assess_indicator('ldl', 1.01, 6)->>'reason' = 'change_limit';
+  assert public.assess_indicator('ldl', 0.5, 5)->>'reason' = 'pace_limit';
+
+  assert public.assess_indicator('weight', 5, 10)->>'reason' = 'invalid', 'weight keeps its own assessment';
+  assert public.assess_indicator('ldl', 0, 8)->>'reason' = 'invalid';
+  assert public.assess_indicator('ldl', 'NaN', 8)->>'reason' = 'invalid';
+  assert public.assess_indicator('weekly_activity', 'Infinity', 8)->>'reason' = 'invalid';
+  assert public.assess_indicator('weekly_activity', 1e40, 8)->>'reason' = 'change_limit', 'huge input does not overflow';
+  assert public.assess_indicator(null, 1, 8)->>'reason' = 'invalid';
+end;
+$$;
+reset role;
+
+set local role authenticated;
+do $$
+begin
+  perform set_config('request.jwt.claim.sub', '50000000-0000-4000-8000-000000000009', true);
+  begin
+    perform public.open_indicator_market('indicator-too-fast', 'Test Host', 'systolic_bp',
+      80, 1, 20, clock_timestamp() + interval '1 day', true, true, true, null);
+    raise exception 'unrealistic indicator goal was accepted';
+  exception when raise_exception then
+    assert sqlerrm = 'The goal does not meet the demo limits for this indicator.', sqlerrm;
+  end;
+  assert not exists (select 1 from public.rooms where slug = 'indicator-too-fast');
 end;
 $$;
 reset role;

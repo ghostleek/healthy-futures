@@ -2,6 +2,15 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export type Side = "back" | "doubt";
 
+export const goalMetrics = {
+  weight: { name: "Weight loss", amountLabel: "Goal loss (kg)", clinician: false },
+  ldl: { name: "LDL cholesterol", amountLabel: "Planned decrease (mmol/L)", clinician: true },
+  systolic_bp: { name: "Systolic blood pressure", amountLabel: "Planned decrease (mmHg)", clinician: true },
+  weekly_activity: { name: "Weekly physical activity", amountLabel: "Additional active minutes per week", clinician: false },
+} as const;
+
+export type GoalMetric = keyof typeof goalMetrics;
+
 export type Position = {
   alias: string;
   chips: number;
@@ -10,7 +19,9 @@ export type Position = {
 export type Market = {
   slug: string;
   challenger_name: string;
-  loss_kg: number | string;
+  loss_kg: number | string | null;
+  goal_metric?: GoalMetric;
+  goal_change?: number | string;
   weeks: number;
   cutoff_at: string;
   goal_date: string;
@@ -25,6 +36,20 @@ export type Market = {
   revision: number;
   server_now?: string;
 };
+
+export function goalSummary(metric: GoalMetric | undefined, change: number | string | null, weeks: number) {
+  const duration = `${weeks} ${weeks === 1 ? "week" : "weeks"}`;
+  switch (metric) {
+    case "ldl":
+      return `Lower LDL cholesterol by ${change} mmol/L in ${duration}`;
+    case "systolic_bp":
+      return `Lower systolic blood pressure by ${change} mmHg in ${duration}`;
+    case "weekly_activity":
+      return `Add ${change} minutes of activity per week in ${duration}`;
+    default:
+      return `${change} kg in ${duration}`;
+  }
+}
 
 export type Guest = {
   alias: string | null;

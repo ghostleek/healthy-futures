@@ -53,6 +53,11 @@ Once the two-phone timed room works, a second consenting host can open a separat
 
 A challenge has a private owner, an optional private charity nomination and a public room, with separate market and goal deadlines. A participant has a public alias and private wallet with separate spendable and reserved balances. A position is a private record of one accepted intent, with a minimal public activity entry and a private receipt.
 
+## Recoverable accounts and other health goals
+
+- Guests can continue to join an illustrative room without creating a password. They can verify an email and set a password on the same Supabase identity to retain access to their wallet. Switching to an existing account requires an explicit choice. GitHub sign-in and same-identity linking are available when the provider is configured.
+- Hosts can choose weight loss, LDL cholesterol, systolic blood pressure or weekly physical activity. The weight path keeps its eligibility checks. LDL and systolic pressure goals require the host to confirm that they set the change with a clinician. The room publishes only the chosen indicator and planned change, with the host’s consent. The app does not collect raw lab or blood pressure readings or suggest clinical targets. [Singapore ACE lipid guidance](https://www.ace-hta.gov.sg/healthcare-professionals/ace-repository-for-clinical-guidelines/lipid-management-focus-on-cardiovascular-risk/) · [American Heart Association Life’s Essential 8](https://www.heart.org/en/healthy-living/healthy-lifestyle/lifes-essential-8)
+
 ## Measurable outcomes
 
 A new visitor can explain the question and the two choices within five seconds of seeing the signed-out page. One demo succeeds with two participating phones and one signed-out projector, with matching totals and two real rows. The timed room passes its retry, expiry, eligibility and privacy checks before submission. Bell checks apply before opening the second room.

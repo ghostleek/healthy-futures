@@ -2,7 +2,10 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { chips, cutoffLabel, goalLabel, marketClient, marketIntentId } from "../market";
+import {
+  chips, cutoffLabel, goalLabel, goalMetrics, goalSummary, marketClient, marketIntentId,
+  type GoalMetric,
+} from "../market";
 
 type Goal = {
   p_height_cm: number;
@@ -11,17 +14,27 @@ type Goal = {
   p_weeks: number;
 };
 
-type Listing = Goal & {
+type WeightChecks = {
+  p_not_pregnant: boolean;
+  p_no_disorder_history: boolean;
+  p_no_contraindication: boolean;
+};
+
+type IndicatorGoal = {
+  p_goal_metric: Exclude<GoalMetric, "weight">;
+  p_goal_change: number;
+  p_clinician_guided: boolean;
+};
+
+type Listing = {
   p_slug: string;
   p_challenger_name: string;
   p_stake_percent: number;
   p_cutoff_at: string;
   p_is_adult: boolean;
-  p_not_pregnant: boolean;
-  p_no_disorder_history: boolean;
-  p_no_contraindication: boolean;
+  p_weeks: number;
   p_charity: string | null;
-};
+} & ((Goal & WeightChecks) | IndicatorGoal);
 
 type Assessment = {
   eligible: boolean;
@@ -70,12 +83,14 @@ function readError(cause: unknown, fallback: string) {
 
 export function HostForm() {
   const router = useRouter();
+  const [metric, setMetric] = useState<GoalMetric>("weight");
   const [listing, setListing] = useState<Listing | null>(null);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const submitGuard = useRef(false);
   const client = marketClient();
+  const selectedMetric = goalMetrics[metric];
 
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,35 +108,58 @@ export function HostForm() {
       return;
     }
 
-    const goal: Goal = {
-      p_height_cm: Number(values.get("height")),
-      p_start_kg: Number(values.get("weight")),
-      p_loss_kg: Number(values.get("loss")),
-      p_weeks: Number(values.get("weeks")),
-    };
-
+    const weeks = Number(values.get("weeks"));
     const isAdult = values.get("adult") === "on";
-    const notPregnant = values.get("not-pregnant") === "on";
-    const noDisorder = values.get("no-disorder") === "on";
-    const noContraindication = values.get("no-contraindication") === "on";
-    if (!isAdult || !notPregnant || !noDisorder || !noContraindication) {
-      setError("All four attestations are required. Speak to a clinician if you’re unsure.");
-      return;
-    }
 
     submitGuard.current = true;
     setPending(true);
     setError("");
     try {
-      const check = await client.rpc("assess_goal", goal);
-      if (check.error) throw check.error;
-      const result = check.data as Assessment | null;
-      if (!result?.eligible) {
-        setError(result ? eligibilityError(result) : "We couldn’t check your goal. Try again.");
-        return;
+      let goal: (Goal & WeightChecks) | IndicatorGoal;
+      if (metric === "weight") {
+        const checks = {
+          p_not_pregnant: values.get("not-pregnant") === "on",
+          p_no_disorder_history: values.get("no-disorder") === "on",
+          p_no_contraindication: values.get("no-contraindication") === "on",
+        };
+        if (!isAdult || Object.values(checks).includes(false)) {
+          setError("All four attestations are required. Speak to a clinician if you’re unsure.");
+          return;
+        }
+
+        const weightGoal = {
+          p_height_cm: Number(values.get("height")),
+          p_start_kg: Number(values.get("weight")),
+          p_loss_kg: Number(values.get("loss")),
+          p_weeks: weeks,
+        };
+        const check = await client.rpc("assess_goal", weightGoal);
+        if (check.error) throw check.error;
+        const result = check.data as Assessment | null;
+        if (!result?.eligible) {
+          setError(result ? eligibilityError(result) : "We couldn’t check your goal. Try again.");
+          return;
+        }
+        goal = { ...weightGoal, ...checks };
+      } else {
+        const change = Number(values.get("change"));
+        const clinicianGuided = values.get("clinician-guided") === "on";
+        if (!isAdult) {
+          setError("Confirm you are at least 18.");
+          return;
+        }
+        if (selectedMetric.clinician && !clinicianGuided) {
+          setError("Confirm that you set this goal with a clinician before listing.");
+          return;
+        }
+        if (!Number.isFinite(change) || change <= 0 || !Number.isInteger(weeks) || weeks <= 0) {
+          setError("Enter a positive amount of change and a whole number of weeks.");
+          return;
+        }
+        goal = { p_goal_metric: metric, p_goal_change: change, p_clinician_guided: clinicianGuided };
       }
 
-      const deadline = Date.parse(`${targetDate(goal.p_weeks)}T00:00:00+08:00`);
+      const deadline = Date.parse(`${targetDate(weeks)}T00:00:00+08:00`);
       if (cutoff.getTime() <= Date.now() || cutoff.getTime() >= deadline) {
         setError("Choose a cutoff after now and before the goal date.");
         return;
@@ -134,9 +172,7 @@ export function HostForm() {
         p_stake_percent: Number(values.get("stake")),
         p_cutoff_at: cutoff.toISOString(),
         p_is_adult: isAdult,
-        p_not_pregnant: notPregnant,
-        p_no_disorder_history: noDisorder,
-        p_no_contraindication: noContraindication,
+        p_weeks: weeks,
         p_charity: String(values.get("charity") ?? "").trim() || null,
       });
       setConsent(false);
@@ -163,7 +199,8 @@ export function HostForm() {
         if (signIn.error) throw signIn.error;
       }
 
-      const opened = await client.rpc("open_market", { ...listing, p_public_consent: consent });
+      const rpc = "p_goal_metric" in listing ? "open_indicator_market" : "open_market";
+      const opened = await client.rpc(rpc, { ...listing, p_public_consent: consent });
       if (opened.error) throw opened.error;
       if (!opened.data?.slug) throw new Error("We couldn’t confirm that your challenge opened. Try again.");
       router.push(`/c/${opened.data.slug}`);
@@ -181,19 +218,47 @@ export function HostForm() {
           Public alias
           <input name="name" maxLength={24} autoComplete="nickname" required />
         </label>
-        <p className="quiet">Starting weight, height and attestations are private.</p>
+        <label>
+          Health indicator
+          <select value={metric} onChange={(event) => {
+            setMetric(event.target.value as GoalMetric);
+            setError("");
+          }}>
+            {Object.entries(goalMetrics).map(([value, option]) => (
+              <option key={value} value={value}>{option.name}</option>
+            ))}
+          </select>
+        </label>
+        <p className="quiet">{metric === "weight"
+          ? "Starting weight, height and attestations are private."
+          : "Enter the planned change only. Keep individual readings and test results private."}</p>
         <div className="host-inputs">
-          <label>Height (cm)<input name="height" type="number" min="0.01" step="any" required /></label>
-          <label>Starting weight (kg)<input name="weight" type="number" min="0.01" step="any" required /></label>
-          <label>Goal loss (kg)<input name="loss" type="number" min="0.01" step="any" required /></label>
+          {metric === "weight" && (
+            <>
+              <label>Height (cm)<input name="height" type="number" min="0.01" step="any" required /></label>
+              <label>Starting weight (kg)<input name="weight" type="number" min="0.01" step="any" required /></label>
+            </>
+          )}
+          <label key={metric}>{selectedMetric.amountLabel}
+            <input name={metric === "weight" ? "loss" : "change"} type="number" min={metric === "weight" ? "0.01" : "0"} step="any" required />
+          </label>
           <label>Weeks<input name="weeks" type="number" min="1" step="1" required /></label>
         </div>
         <fieldset>
           <legend className="eyebrow">Eligibility checks</legend>
           <label className="checkbox"><input type="checkbox" name="adult" />I’m 18 or older.</label>
-          <label className="checkbox"><input type="checkbox" name="not-pregnant" />I’m not pregnant.</label>
-          <label className="checkbox"><input type="checkbox" name="no-disorder" />I have no history of an eating disorder.</label>
-          <label className="checkbox"><input type="checkbox" name="no-contraindication" />I know of no medical reason to avoid this goal.</label>
+          {metric === "weight" && (
+            <>
+              <label className="checkbox"><input type="checkbox" name="not-pregnant" />I’m not pregnant.</label>
+              <label className="checkbox"><input type="checkbox" name="no-disorder" />I have no history of an eating disorder.</label>
+              <label className="checkbox"><input type="checkbox" name="no-contraindication" />I know of no medical reason to avoid this goal.</label>
+            </>
+          )}
+          {selectedMetric.clinician && (
+            <label className="checkbox" key={metric}>
+              <input type="checkbox" name="clinician-guided" />I set this goal with a clinician.
+            </label>
+          )}
         </fieldset>
         <div className="host-inputs">
           <label>
@@ -221,7 +286,9 @@ export function HostForm() {
         <form className="host-form" onSubmit={open}>
           <p className="eyebrow">Public listing preview</p>
           <h2>Will {listing.p_challenger_name} succeed?</h2>
-          <p>{listing.p_loss_kg} kg in {listing.p_weeks} weeks</p>
+          <p>{"p_goal_metric" in listing
+            ? goalSummary(listing.p_goal_metric, listing.p_goal_change, listing.p_weeks)
+            : goalSummary("weight", listing.p_loss_kg, listing.p_weeks)}</p>
           <dl className="room-facts">
             <div><dt>Take a side by</dt><dd>{cutoffLabel(listing.p_cutoff_at)}</dd></div>
             <div><dt>Goal date</dt><dd>{goalLabel(targetDate(listing.p_weeks))}</dd></div>

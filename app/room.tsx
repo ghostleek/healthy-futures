@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  chips, cutoffLabel, goalLabel, marketClient, marketIntentId, refreshMarket,
+  chips, cutoffLabel, goalLabel, goalSummary, marketClient, marketIntentId, refreshMarket,
   type Guest, type Market, type Position, type Receipt, type Side,
 } from "./market";
 
@@ -330,7 +330,7 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
           <div>
             <p className="eyebrow">Illustrative challenge</p>
             <Title id="challenge-title">Will {room.challenger_name} succeed?</Title>
-            <p className="goal">{room.loss_kg} kg in {room.weeks} weeks</p>
+            <p className="goal">{goalSummary(room.goal_metric, room.goal_change ?? room.loss_kg, room.weeks)}</p>
           </div>
         </div>
         <div className="pot" aria-live="polite">

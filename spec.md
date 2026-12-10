@@ -49,6 +49,12 @@ Once the two-phone timed room works, a second consenting host can open a separat
 - For an eligible assessment, the example is 7.5% of starting weight rounded to the nearest 0.5 kg with ties rounded up, capped at the allowable loss. The example duration is this loss divided by 0.5 and rounded up. Keep examples private and omit them for ineligible guests.
 - Set the goal deadline by adding seven calendar days per requested week to the listing date in Singapore. Show the participation cutoff and goal deadline separately. Faster or larger loss carries no additional reward.
 
+## Indicator admission
+
+- Weekly physical activity, systolic blood pressure and LDL cholesterol each have a ceiling on the planned change, a shortest and a longest duration, and one private example goal. `assess_indicator` returns the verdict and the listing transaction re-checks it. [Limits and sources](evidence.md)
+- The setup form leads with the indicator choice, pre-fills the example for the chosen indicator, shows the limits and the goal date before the preview, and links the sources.
+- Blood pressure and LDL cholesterol goals need the clinician-guided attestation and carry a warning against changing medication for a goal. Baseline readings are never collected.
+
 ## Key entities
 
 A challenge has a private owner, an optional private charity nomination and a public room, with separate market and goal deadlines. A participant has a public alias and private wallet with separate spendable and reserved balances. A position is a private record of one accepted intent, with a minimal public activity entry and a private receipt.

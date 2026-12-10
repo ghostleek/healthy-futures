@@ -2,6 +2,10 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export type Side = "back" | "doubt";
 
+// Each existing ledger unit represents one simulated Singapore dollar.
+export const simulatedMoneyNotice = "Simulated Singapore dollars only. No payments or cash value.";
+export const hostBudget = 5_000;
+
 type GoalGuide = {
   name: string;
   amountLabel: string;
@@ -203,10 +207,10 @@ export function marketIntentId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-const chipNumber = new Intl.NumberFormat("en-SG");
+const wholeDollar = new Intl.NumberFormat("en-SG", { maximumFractionDigits: 0 });
 
-export function chips(value: number) {
-  return chipNumber.format(value);
+export function formatMoney(value: number) {
+  return `S$${wholeDollar.format(value)}`;
 }
 
 const cutoffFormat = new Intl.DateTimeFormat("en-SG", {

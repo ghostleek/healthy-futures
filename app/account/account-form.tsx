@@ -6,10 +6,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { marketClient } from "../market";
 
 type Method = "signin" | "signup" | "recovery";
-type Task = Method | "link" | "password" | "signout";
+type Task = Method | "link" | "password" | "signout" | "google-signin" | "google-link";
 
 const needsPasswordKey = "health_futures_needs_password";
 const recoveryKey = "health_futures_recovery_user";
+const googleEnabled = process.env.NEXT_PUBLIC_ENABLE_GOOGLE_AUTH === "true";
 
 function verifiedEmail(user: User | null) {
   return Boolean(user?.email && user.email_confirmed_at);
@@ -22,6 +23,8 @@ function isGuest(user: User | null | undefined) {
 function errorMessage(cause: unknown) {
   const code = cause && typeof cause === "object" && "code" in cause ? cause.code : undefined;
   switch (code) {
+    case "access_denied":
+      return "Sign-in was cancelled. You can try again.";
     case "email_exists":
     case "identity_already_exists":
     case "user_already_exists":
@@ -70,8 +73,8 @@ export function AccountForm() {
       return;
     }
 
-    const callbackError = callback.has("error") || query.has("error");
-    const callbackCode = callback.get("error_code") ?? query.get("error_code");
+    const callbackError = callback.get("error") ?? query.get("error");
+    const callbackCode = callback.get("error_code") ?? query.get("error_code") ?? callbackError;
     setRecoveryUser(window.sessionStorage.getItem(recoveryKey));
 
     const { data } = client.auth.onAuthStateChange((event, session) => {
@@ -88,7 +91,11 @@ export function AccountForm() {
       }
       if (event === "INITIAL_SESSION") {
         if (callbackError) {
-          setError(errorMessage({ code: callbackCode }));
+          const linkConflict = googleEnabled && isGuest(session?.user)
+            && (callbackCode === "identity_already_exists" || callbackCode === "email_exists");
+          setError(linkConflict
+            ? "That account is already in use. Use another way to save your bets."
+            : errorMessage({ code: callbackCode }));
           window.history.replaceState(window.history.state, "", window.location.pathname);
         }
         setReady(true);
@@ -121,7 +128,13 @@ export function AccountForm() {
       }
       if ((task === "signin" || task === "recovery") && isGuest(current) && values?.get("switch") !== "on") return;
 
-      if (task === "signup") {
+      if (task === "google-signin" || task === "google-link") {
+        const linking = task === "google-link";
+        if (!googleEnabled || (linking ? !current?.is_anonymous : Boolean(current))) return;
+        const credentials = { provider: "google" as const, options: { redirectTo, queryParams: { prompt: "select_account" } } };
+        const result = linking ? await client.auth.linkIdentity(credentials) : await client.auth.signInWithOAuth(credentials);
+        if (result.error) throw result.error;
+      } else if (task === "signup") {
         if (current) return;
         const result = await client.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
         if (result.error) throw result.error;
@@ -157,7 +170,7 @@ export function AccountForm() {
         if (result.error) throw result.error;
         window.sessionStorage.removeItem(recoveryKey);
         setRecoveryUser(null);
-        setNotice(recovering ? "Password updated." : "Account saved. Your play chips and bets are ready on any device.");
+        setNotice(recovering ? "Password updated." : "Account saved. Your bets and demo balance are ready on any device.");
         await client.auth.refreshSession();
       } else {
         const result = await client.auth.signOut({ scope: "local" });
@@ -190,7 +203,8 @@ export function AccountForm() {
 
   const guest = isGuest(user);
   const recovering = Boolean(user && user.id === recoveryUser);
-  const choosePassword = verifiedEmail(user) && (recovering || user?.user_metadata[needsPasswordKey] === true);
+  const linkedGoogle = user?.identities?.some((identity) => identity.provider === "google");
+  const choosePassword = verifiedEmail(user) && (recovering || (!linkedGoogle && user?.user_metadata[needsPasswordKey] === true));
   const message = error
     ? <p className="form-error" role="alert">{error}</p>
     : notice && <p role="status">{notice}</p>;
@@ -223,8 +237,8 @@ export function AccountForm() {
   if (guest && !switchAccount) {
     return (
       <form className="host-form" onSubmit={submit("link")}>
-        <h2>Save your play chips</h2>
-        <p>Verify your email, then set a password to keep your play chips and bets on any device.</p>
+        <h2>Save your bets</h2>
+        <p>{googleEnabled ? "Keep your bets and demo balance on any device." : "Verify your email, then set a password to keep your bets and demo balance on any device."}</p>
         <label>Email<input type="email" name="email" autoComplete="email" defaultValue={user?.new_email} required /></label>
         {user?.new_email && !message && <p role="status">Open the verification link we sent to {user.new_email}.</p>}
         {message}
@@ -232,6 +246,9 @@ export function AccountForm() {
           <button className="button button-primary" disabled={pending}>
             {pending ? "Sending…" : user?.new_email ? "Send another link" : "Send verification link"}
           </button>
+          {googleEnabled && user?.is_anonymous && (
+            <button className="button" type="button" disabled={pending} onClick={() => void run("google-link")}>Save with Google</button>
+          )}
           <button className="button" type="button" disabled={pending} onClick={() => {
             selectMethod("signin");
             setSwitchAccount(true);
@@ -261,7 +278,7 @@ export function AccountForm() {
       {guest && (
         <label className="checkbox">
           <input type="checkbox" name="switch" required />
-          I understand that switching accounts here will lose access to my guest play chips and bets.
+          If I switch accounts, I’ll lose access to my guest bets and demo balance.
         </label>
       )}
       {message}
@@ -269,6 +286,9 @@ export function AccountForm() {
         {pending ? "Please wait…" : method === "signin" ? "Sign in" : method === "signup" ? "Create account" : "Send reset link"}
       </button>
       <div className="form-actions">
+        {googleEnabled && method === "signin" && !guest && (
+          <button className="button" type="button" disabled={pending} onClick={() => void run("google-signin")}>Continue with Google</button>
+        )}
         {method === "signin" && !guest && (
           <button className="button" type="button" disabled={pending} onClick={() => selectMethod("signup")}>Create account</button>
         )}
@@ -282,7 +302,7 @@ export function AccountForm() {
           <button className="button" type="button" disabled={pending} onClick={() => {
             selectMethod("signin");
             setSwitchAccount(false);
-          }}>Keep my play chips</button>
+          }}>Keep my guest bets</button>
         ) : <Link className="text-link" href="/c/alex">Continue as guest</Link>}
       </div>
     </form>

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  chips, cutoffLabel, goalLabel, goalSummary, marketClient, marketIntentId, refreshMarket,
+  cutoffLabel, formatMoney, goalLabel, goalSummary, marketClient, marketIntentId, refreshMarket, simulatedMoneyNotice,
   type Guest, type Market, type Position, type Receipt, type Side,
 } from "./market";
 
@@ -28,7 +28,13 @@ type Draft = {
 
 const prompts = {
   back: "Pay your pledge if the challenger succeeds.",
-  doubt: "Risk chips for a possible profit if the challenger misses.",
+  doubt: "Risk a stake for a possible profit if the challenger misses.",
+};
+
+const positionErrors: Record<string, string> = {
+  "Sign in before placing chips.": "Sign in before taking a side.",
+  "Choose Back or Doubt and 10, 50 or 100 chips.": "Choose Back or Doubt and S$10, S$50 or S$100.",
+  "Your wallet does not have enough play chips.": "Your simulated balance is too low for this amount.",
 };
 
 function Team({ side, positions, total, heading: Heading }: {
@@ -41,14 +47,14 @@ function Team({ side, positions, total, heading: Heading }: {
     <section className={`team team-${side}`} aria-label={side === "back" ? "Betting for" : "Betting against"}>
       <div className="team-title">
         <Heading>{side === "back" ? "Betting for" : "Betting against"}</Heading>
-        <span>{chips(total)} chips</span>
+        <span>{formatMoney(total)}</span>
       </div>
       {positions.length ? (
         <ul className="position-list">
           {positions.map((entry, index) => (
             <li key={`${index}-${entry.alias}`}>
               <span>{entry.alias}</span>
-              <span className="chip-count">{chips(entry.chips)}</span>
+              <span className="chip-count">{formatMoney(entry.chips)}</span>
             </li>
           ))}
         </ul>
@@ -187,7 +193,7 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
   const percent = stake ? (room.back_total / stake) * 100 : 0;
   const isOpen = room.status === "open" && Date.parse(room.cutoff_at) > clock;
   const canTakeSide = isOpen && !guest?.is_owner;
-  const closedLabel = room.status === "void" ? "Challenge withdrawn. Reserved chips returned." : "Positions closed";
+  const closedLabel = room.status === "void" ? "Challenge withdrawn. Reserved amounts returned." : "Positions closed";
   const roomLink = `/c/${slug}`;
 
   function begin(side: Side) {
@@ -280,7 +286,7 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
       setRetryOnly(uncertain);
       setError(uncertain || !message
         ? "We couldn’t confirm your position. Retry to check."
-        : message);
+        : positionErrors[message] ?? message);
     } finally {
       sending.current = false;
       setPending(false);
@@ -335,8 +341,8 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
         </div>
         <div className="pot" aria-live="polite">
           <span className="eyebrow">Total betting pot</span>
-          <strong className="pot-number">{chips(stake)}</strong>
-          <span className="quiet">{room.status === "void" ? "Recorded guest play chips" : "Guest play chips"} · {room.participant_count} {room.participant_count === 1 ? "person" : "people"}</span>
+          <strong className="pot-number">{formatMoney(stake)}</strong>
+          <span className="quiet">{room.status === "void" ? "Recorded guest stakes" : "Simulated guest stakes"} · {room.participant_count} {room.participant_count === 1 ? "person" : "people"}</span>
         </div>
       </div>
 
@@ -351,9 +357,10 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
         </div>
         <div>
           <dt>Challenger’s stake</dt>
-          <dd>{chips(room.stake_chips)} play chips</dd>
+          <dd>{formatMoney(room.stake_chips)}</dd>
         </div>
       </dl>
+      <p className="quiet">{simulatedMoneyNotice}</p>
 
       {canTakeSide ? (
         <div className="decision-grid">
@@ -380,7 +387,7 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
         <form className="position-form" onSubmit={submit} ref={form} tabIndex={-1} aria-label="Confirm position">
           <SectionTitle>{draft.side === "back" ? "Back" : "Doubt"} {room.challenger_name}</SectionTitle>
           <fieldset disabled={pending || retryOnly} className="amounts">
-            <legend>Play chips</legend>
+            <legend>Simulated stake</legend>
             <div className="amount-buttons">
               {amounts.map((amount) => (
                 <button
@@ -389,13 +396,13 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
                   key={amount}
                   aria-pressed={draft.amount === amount}
                   onClick={() => setDraft({ ...draft, amount })}
-                >{amount}</button>
+                >{formatMoney(amount)}</button>
               ))}
             </div>
           </fieldset>
           <p>{draft.side === "back"
-            ? `Reserve ${draft.amount} chips. Your pledge is paid if the challenger succeeds and returned if they miss.`
-            : `Risk ${draft.amount} chips. If the challenger misses, your stake is returned and you can earn up to ${draft.amount} chips in profit.`}
+            ? `Reserve ${formatMoney(draft.amount)}. Under the simulated rules, the pledge goes to the challenger on success and returns to you on a miss.`
+            : `Risk ${formatMoney(draft.amount)}. Under the simulated rules, a miss returns your stake and can award up to ${formatMoney(draft.amount)} in profit.`}
           </p>
           {!guest?.alias && (
             <div className="identity-fields">
@@ -424,9 +431,10 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
             </div>
           )}
           {error && <p role="alert" className="form-error">{error}</p>}
+          <p className="quiet">{simulatedMoneyNotice}</p>
           <div className="form-actions">
             <button className="button button-primary" type="submit" disabled={pending}>
-              {pending ? "Confirming…" : retryOnly ? "Retry confirmation" : `Confirm ${draft.amount} chips`}
+              {pending ? "Confirming…" : retryOnly ? "Retry confirmation" : `Confirm ${formatMoney(draft.amount)}`}
             </button>
             <button className="button" type="button" disabled={pending || retryOnly} onClick={() => {
               setDraft(null);
@@ -439,8 +447,8 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
 
       {receipt && room.status !== "void" && (
         <div className="receipt" role="status" tabIndex={-1} ref={receiptBlock}>
-          <strong>{chips(receipt.amount)} chips reserved</strong>
-          <span>{receipt.side === "back" ? "Back" : "Doubt"} · {chips(receipt.balance)} chips available</span>
+          <strong>{formatMoney(receipt.amount)} reserved</strong>
+          <span>{receipt.side === "back" ? "Back" : "Doubt"} · {formatMoney(receipt.balance)} simulated balance</span>
         </div>
       )}
 
@@ -451,7 +459,7 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
 
       {stake > 0 && (
         <div className="chip-share">
-          <span className="eyebrow">Share of chips</span>
+          <span className="eyebrow">Share of simulated stakes</span>
           <div className="chip-bar" aria-label={`Back ${Math.round(percent)}%, Doubt ${100 - Math.round(percent)}%`} role="img">
             <span style={{ width: `${percent}%` }} />
           </div>
@@ -465,7 +473,7 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
             {room.activity.slice(0, 5).map((entry, index) => (
               <li key={`${entry.at}-${index}`}>
                 <span>{entry.alias} {entry.side === "back" ? "backed" : "doubted"}</span>
-                <span>{chips(entry.chips)} chips</span>
+                <span>{formatMoney(entry.chips)}</span>
               </li>
             ))}
           </ul>
@@ -482,7 +490,7 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
         <div className="position-form">
           {voidConfirm ? (
             <>
-              <p>Return all reserved play chips and close the challenge.</p>
+              <p>Return all reserved simulated amounts and close the challenge.</p>
               {voidError && <p className="form-error" role="alert">{voidError}</p>}
               <div className="form-actions">
                 <button className="button" type="button" disabled={voiding} onClick={withdraw}>

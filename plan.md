@@ -21,6 +21,8 @@ Make and push a focused commit as each working change lands. Deploy working slic
 
 - **Goal assessment.** Keep one pure assessment in Postgres using `numeric` for exact comparisons. The private form can request the same verdict used inside the listing transaction. Compare before display rounding, validate all four attestations on the listing request and discard raw measurement inputs after validation for the illustrative event flow. Keep these inputs out of request logging, public payloads and fixtures that go to GitHub. A browser RPC must be unable to bypass the same server checks.
 - **Wallets and ledger.** Supabase anonymous Auth starts on first participation. Derive the actor from Auth and initialise a wallet once. Put private profiles, wallet balances, ownership and positions behind row-level security. Grant clients no direct balance, position or state writes. Scope callable functions to the appropriate roles and pin their search path. Pre-auth two test phones to account for shared-IP signup limits. [Supabase anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous) · [Supabase database functions](https://supabase.com/docs/guides/database/functions)
+- **SGD display.** Display each existing demo unit as S$1 with no cash value. Keep the database amounts, account identities, accepted bets and receipts intact.
+- **Account recovery.** Use a verified sender for Supabase confirmation and reset messages. On phone one, make a guest bet, verify the email and set a password. On a fresh phone session, sign in and check the same account, bet, and demo balance. Once the Google provider is configured, repeat with guest identity linking. Check declined consent and an already linked Google identity without losing guest access.
 - **Write contract.** `open_market` requires opening < fixed participation cutoff < goal deadline and is idempotent for a replay of the same listing. `place_bet` locks the market row, checks for an existing actor-and-intent receipt first, and compares the submitted side and amount on retries. For a new position, acquire the wallet lock and recheck server time before accepting. Debit, insert, apply a bell extension, and increase the public revision in one transaction. `lock_if_due` and void use the same market lock. Void marks a terminal state and credits each reservation once in the same transaction.
 - **Read contract.** Store one safe public room snapshot with status, dates, totals, distinct account count, latest five activity rows and revision. Update it in the transaction that changes the private ledger. The same snapshot supports both signed-out routes via Supabase Realtime. Fetch authoritative state on reconnect and drop older revisions. Room time uses server timestamps. Keep the locked snapshot readable at the same URL with no actions for new positions. Publish only the safe projection. [Supabase Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes)
 - **Settlement.** Keep conservation arithmetic in a pure function and test the zero-doubter and rounding-remainder cases. Accept one optional private charity nomination during host setup and exclude it from public room data. On a simulated miss, apply the unspent challenger deposit, including rounding residue, to that nominated counter or the generic counter when blank. Success and void allocate nothing. Keep actual success and miss posting deferred. Implement the one-time void and refund path for the live demo.
@@ -31,21 +33,21 @@ Use the editorial ink direction from the spec review across the landing page, ch
 
 ## Interaction references
 
-- Keep the two choices clear and label chip share separately from participant count. [Stadium Live question](https://mobbin.com/explore/screens/959fc917-12d1-4974-836d-9a9ad57cdcad) · [Pick Percentages](https://mobbin.com/explore/screens/25ab366f-9d7a-4451-a437-f551e8d872e3)
-- Confirm the exact chip amount and terms before showing the server receipt. [Kickstarter pledge](https://mobbin.com/explore/screens/c92196f6-5fbc-4f66-971b-c1aa4e6c8a55)
+- Keep the two choices clear and label each side’s share separately from participant count. [Stadium Live question](https://mobbin.com/explore/screens/959fc917-12d1-4974-836d-9a9ad57cdcad) · [Pick Percentages](https://mobbin.com/explore/screens/25ab366f-9d7a-4451-a437-f551e8d872e3)
+- Confirm the exact S$ demo amount and terms before showing the server receipt. [Kickstarter pledge](https://mobbin.com/explore/screens/c92196f6-5fbc-4f66-971b-c1aa4e6c8a55)
 - Label goal input units and show actual public fields before consent. [Any Distance goal settings](https://mobbin.com/explore/screens/fdfcbf5f-ffcd-4856-beac-df802fe0db10) · [ChatGPT sharing preview](https://mobbin.com/explore/flows/c10d00f2-0cf7-44e1-b6c0-cb5826f8e227)
 - Keep one link for the room and confirm when it is copied. [Chipotle group order link](https://mobbin.com/explore/flows/e7ef68fe-cb9a-416e-b9cd-111fffe224ff)
 
 ## Social sharing
 
-- Use the [1200 × 630 share card](public/share/health-futures-pink.png) for Open Graph and X large-image metadata on the landing page and public room. Resolve the image URL against the deployed origin so signed-out crawlers can fetch it. Verify both routes return the metadata and image without authentication.
-- Set the image alt text to “Health Futures. Will you win the bet on your health? Play chips only.”
+- Use the [1200 × 630 SGD share card](public/share/health-futures-sgd.png) for Open Graph and X large-image metadata on the landing page and public room. Resolve the image URL against the deployed origin so signed-out crawlers can fetch it. Verify both routes return the metadata and image without authentication.
+- Describe the share card as a simulated-SGD challenge.
 
 ## Landing first screen
 
-- Lead with “Will you win the bet on your health?” and “Or lose your physique, $ and rep?” Show “Play chips only” with the pitch and room actions.
+- Lead with “Will you win the bet on your health?” and “Or lose your physique, $ and rep?” Show that the S$ amounts are simulated with the pitch and room actions.
 - On the pinned root and shared room link, show the labelled example goal, Singapore-time cutoff and Back and Doubt on the first phone screen while the market is open. Explain what each side risks before confirmation. After cutoff, show the locked room at the same URLs.
-- Check the signed-out first screen at 390 px and check for overflow at 320 px. In five seconds, a first-time visitor should be able to explain the goal and the two choices. Verify both actions from the shared link through to the play-chip receipt.
+- Check the signed-out first screen at 390 px and check for overflow at 320 px. In five seconds, a first-time visitor should be able to explain the goal and the two choices. Verify both actions from the shared link through to the simulated-SGD receipt.
 
 ## Verification before submission
 

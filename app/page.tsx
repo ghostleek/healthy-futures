@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { readMarket } from "./market";
+import { readMarket, simulatedMoneyNotice } from "./market";
 import { Room } from "./room";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export default async function Home() {
         <div className="hero-copy">
           <h1 id="home-title">Will you win the bet on your health?</h1>
           <p>Or lose your physique, $ and rep?</p>
-          <p className="hero-explainer">Set a health goal. Friends back or doubt you with play chips.</p>
+          <p className="hero-explainer">Set a health goal. Friends can back or doubt you. {simulatedMoneyNotice}</p>
           <div className="hero-actions">
             <Link className="button button-primary" href="/new">Make a promise <span aria-hidden="true">↗</span></Link>
             <Link className="button" href={room ? "/c/alex" : "#alex"}>View Alex’s challenge</Link>

@@ -3,9 +3,11 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
-  chips, cutoffLabel, goalLabel, goalMetrics, goalSummary, marketClient, marketIntentId,
+  cutoffLabel, formatMoney, goalLabel, goalMetrics, goalSummary, hostBudget, marketClient, marketIntentId, simulatedMoneyNotice,
   type GoalMetric,
 } from "../market";
+
+const hostStakes = Array.from({ length: 10 }, (_, index) => hostBudget * (index + 1) / 10);
 
 type Goal = {
   p_height_cm: number;
@@ -143,6 +145,11 @@ export function HostForm() {
 
     const weeks = Number(values.get("weeks"));
     const isAdult = values.get("adult") === "on";
+    const stake = Number(values.get("stake"));
+    if (!hostStakes.includes(stake)) {
+      setError("Choose one of the available stake amounts.");
+      return;
+    }
 
     submitGuard.current = true;
     setPending(true);
@@ -211,7 +218,7 @@ export function HostForm() {
         ...goal,
         p_slug: `goal-${marketIntentId().slice(0, 12)}`,
         p_challenger_name: name,
-        p_stake_percent: Number(values.get("stake")),
+        p_stake_percent: stake * 100 / hostBudget,
         p_cutoff_at: cutoff.toISOString(),
         p_is_adult: isAdult,
         p_weeks: weeks,
@@ -347,10 +354,10 @@ export function HostForm() {
         </label>
         <div className="host-inputs">
           <label>
-            Stake (% of 5,000 play chips)
-            <select name="stake" defaultValue="100">
-              {Array.from({ length: 10 }, (_, index) => (index + 1) * 10).map((percent) => (
-                <option key={percent} value={percent}>{percent}%</option>
+            Simulated host stake
+            <select name="stake" defaultValue={hostBudget}>
+              {hostStakes.map((amount) => (
+                <option key={amount} value={amount}>{formatMoney(amount)}</option>
               ))}
             </select>
           </label>
@@ -360,7 +367,7 @@ export function HostForm() {
           Private charity nomination (optional)
           <input name="charity" maxLength={100} />
         </label>
-        <p className="quiet">On a miss, any play chips left after Doubt payouts go to its simulated total.</p>
+        <p className="quiet">Under the simulated rules, any stake left on a miss after Doubt payouts goes to the charity total.</p>
         {error && !listing && <p className="form-error" role="alert">{error}</p>}
         <button className="button button-primary" type="submit" disabled={pending}>
           {pending ? "Checking goal…" : "Preview listing"}
@@ -377,7 +384,7 @@ export function HostForm() {
           <dl className="room-facts">
             <div><dt>Take a side by</dt><dd>{cutoffLabel(listing.p_cutoff_at)}</dd></div>
             <div><dt>Goal date</dt><dd>{goalLabel(targetDate(listing.p_weeks))}</dd></div>
-            <div><dt>Stake</dt><dd>{chips(50 * listing.p_stake_percent)} play chips</dd></div>
+            <div><dt>Simulated stake</dt><dd>{formatMoney(hostBudget * listing.p_stake_percent / 100)}</dd></div>
           </dl>
           <p className="quiet">Private charity nomination · {listing.p_charity || "None"}</p>
           <label className="checkbox">
@@ -385,6 +392,7 @@ export function HostForm() {
             I agree to publish the fields shown in the public preview.
           </label>
           {error && <p className="form-error" role="alert">{error}</p>}
+          <p className="quiet">{simulatedMoneyNotice}</p>
           <div className="form-actions">
             <button className="button button-primary" type="submit" disabled={pending || !consent}>
               {pending ? "Opening challenge…" : "Open challenge"}

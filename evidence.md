@@ -28,17 +28,17 @@ The database is the authority. `open_market` and `open_indicator_market` re-run 
 - Ceiling: WHO recommends 150 to 300 minutes of moderate activity a week for adults [5]. Adding 300 minutes takes an inactive adult to the top of that band, so larger additions are refused.
 - Pace: the ACSM position stand recommends gradual progression of exercise volume to limit injury risk and keep people adhering [6]. It gives no single weekly number in its abstract.
 - Product rules, not from a source: at most 30 added minutes a week per week of the goal, and a 4-week floor.
-- Why the example is modest: in Singapore's TRIPPA trial of 800 employees, a tracker alone added about 16 minutes of moderate-to-vigorous activity a week at 12 months, and the cash-incentive group fell back once payments stopped [7]. Incentives move activity by tens of minutes a week, not hundreds.
+- Why the example is modest: in Singapore's TRIPPA trial of 800 employees, a tracker alone added about 16 minutes of moderate-to-vigorous activity a week at 12 months, and the cash-incentive group fell back once payments stopped [7]. The changes in that trial were tens of minutes a week, not hundreds.
 
 ### Systolic blood pressure
 
-- Size: in the DASH trial, 8 weeks on the combination diet lowered systolic pressure by 5.5 mmHg more than the control diet [8], and by 11.4 mmHg in participants with hypertension [9]. The ACC/AHA prevention guideline lists about 5 to 8 mmHg for aerobic activity and about 4 mmHg for moderating alcohol in people with hypertension, and roughly half that in people without [10].
+- Size: in the DASH trial, 8 weeks on the combination diet lowered systolic pressure by 5.5 mmHg more than the control diet [8], and by 11.4 mmHg in participants with hypertension [9]. The ACC/AHA prevention guideline lists about 5 to 8 mmHg for aerobic activity and about 4 mmHg for moderating alcohol in people with hypertension. In people without it the listed effects are smaller: about 2 to 4 mmHg for aerobic activity and about 3 mmHg for alcohol [10].
 - Product rules: a 10 mmHg ceiling, which sits inside the range seen for a single lifestyle change in hypertension; an 8-week floor, which matches the DASH intervention period.
 - Safety: baseline readings are not collected, so the app cannot tell whether a decrease is appropriate. Listing needs the clinician-guided attestation, and the form tells people not to start, stop or change medication for a goal.
 
 ### LDL cholesterol
 
-- Timing: the 2018 AHA/ACC guideline has lipids rechecked 4 to 12 weeks after starting or adjusting therapy, then every 3 to 12 months [11][12]. A goal shorter than about a month cannot be confirmed by a test.
+- Timing: the 2018 AHA/ACC guideline has lipids rechecked 4 to 12 weeks after starting a statin or adjusting its dose, then every 3 to 12 months [11][12]. A goal shorter than about a month cannot be confirmed by a test.
 - Diet: a 6-month randomised trial of 351 people found that dietary-portfolio advice lowered LDL cholesterol more than low-saturated-fat advice [13].
 - Product rules: a 6-week floor inside the recheck window; a 1.0 mmol/L ceiling; a 0.5 mmol/L example. The ceiling is a judgement and needs clinical review. I could not open the trial's abstract to confirm its effect size, so no percentage is quoted here.
 
@@ -54,7 +54,7 @@ Waist circumference, daily steps, resting heart rate and HbA1c are sensible next
 
 - No limit depends on a person's starting value except weight. A 10 mmHg decrease is treated the same at any baseline.
 - Thresholds mix Singapore, UK, US and WHO sources.
-- The evidence on incentives is for short-term change. Weight and activity gains in incentive trials tended not to last after the incentive ended [7].
+- Incentive effects may not last. In TRIPPA the activity gain from cash incentives did not persist once payments stopped [7]. In two deposit-contract weight-loss trials, the weight lost during the programme was not fully kept afterwards [14][15].
 
 ## References
 
@@ -71,3 +71,5 @@ Waist circumference, daily steps, resting heart rate and HbA1c are sensible next
 11. Grundy SM, et al. 2018 AHA/ACC guideline on the management of blood cholesterol. Circulation 2019;139:e1082–143. https://doi.org/10.1161/CIR.0000000000000625
 12. Cholesterol management: ACC/AHA updates guideline. Am Fam Physician 2019;99:589–91. https://www.aafp.org/pubs/afp/issues/2019/0501/p589.html
 13. Jenkins DJA, et al. Effect of a dietary portfolio of cholesterol-lowering foods given at 2 levels of intensity of dietary advice on serum lipids in hyperlipidemia. JAMA 2011;306:831–9. https://pubmed.ncbi.nlm.nih.gov/21862744/
+14. Volpp KG, et al. Financial incentive-based approaches for weight loss: a randomized trial. JAMA 2008;300:2631–7. https://pmc.ncbi.nlm.nih.gov/articles/PMC3583583/
+15. John LK, et al. Financial incentives for extended weight loss: a randomized, controlled trial. J Gen Intern Med 2011;26:621–6. https://pmc.ncbi.nlm.nih.gov/articles/PMC3101962/

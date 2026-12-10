@@ -14,17 +14,18 @@ export default async function Home() {
         <div className="hero-copy">
           <h1 id="home-title">Will you win the bet on your health?</h1>
           <p>Or lose your physique, $ and rep?</p>
+          <p className="hero-explainer">Set a health goal. Friends back or doubt you with play chips.</p>
           <div className="hero-actions">
             <Link className="button button-primary" href="/new">Make a promise <span aria-hidden="true">↗</span></Link>
-            <Link className="button" href="/c/alex">View Alex’s challenge</Link>
+            <Link className="button" href={room ? "/c/alex" : "#alex"}>View Alex’s challenge</Link>
           </div>
         </div>
         <Image
           className="hero-art"
           src="/art/health-futures-duo.svg"
           alt=""
-          width={560}
-          height={370}
+          width={460}
+          height={330}
           priority
         />
       </section>

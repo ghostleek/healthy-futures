@@ -8,7 +8,7 @@
   --line: #e1dcd2;
   --wash: #f8f4ed;
   --pink: #ff4b9b;
-  --pink-hover: #f7338e;
+  --pink-hover: #f83a90;
   --pink-soft: #ffe1ee;
   --doubt: #f7e8dd;
   --doubt-hover: #f1d9ca;
@@ -136,6 +136,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 .hero h1 { font-size: clamp(36px, 5.5vw, 62px); }
 .hero p { margin-top: 13px; font-size: clamp(16px, 2.25vw, 21px); }
+.hero .hero-explainer { color: var(--muted); font-size: clamp(14px, 1.8vw, 16px); max-width: 37ch; }
 .hero-actions, .form-actions, .share-row {
   display: flex;
   align-items: center;
@@ -282,7 +283,7 @@ input:not([type="checkbox"]), select {
   .hero h1 { max-width: 17ch; }
   .hero p { margin-top: 8px; }
   .hero-actions { margin-top: 11px; gap: 7px; }
-  .hero-art { height: 115px; }
+  .hero-art { height: clamp(150px, 40vw, 210px); }
   .room { padding-top: 13px; }
   .room-heading { gap: 7px; grid-template-columns: minmax(0, 1fr) minmax(67px, .39fr); }
   .pot { padding-left: 8px; }
@@ -293,7 +294,6 @@ input:not([type="checkbox"]), select {
 
 @media (max-width: 390px) {
   .wordmark { font-size: 20px; }
-  .hero-art { height: 96px; }
   .avatar { width: 44px; }
   .room h1, .room h2 { font-size: 27px; }
   .room-heading .quiet, .room-heading .eyebrow { font-size: 11px; }

@@ -137,6 +137,9 @@ BEFORE is `main` built locally, at 390 px wide, with the same sample data the li
 
 ![Banner while scrolling and at 320 px](docs/concept/12-banner.png)
 
+- The bar is one line at 390 px and two lines at 320 px. Nothing overflows sideways at 320 px.
+- At 320 px "Not convinced" wraps inside its button and the two buttons end up different heights. Slice 2 makes them equal.
+
 ## 4. Component and rules
 
 ### ConceptBanner

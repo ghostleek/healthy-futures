@@ -164,22 +164,34 @@ Each rule becomes a test or a search over the build.
 
 ### Data changes
 
-One new migration. It only adds. No table is dropped and no stake or balance row is edited.
+One new migration. No table is dropped and no row in `positions` is edited, and no balance changes. It does rewrite the public lists on `rooms`.
 
 ```
 health_private.votes     slug, actor, alias, side ('back' | 'doubt'), voted_at; primary key (slug, actor)
-public.rooms             + back_votes integer, + doubt_votes integer
 public.cast_vote(p_slug, p_side, p_alias, p_is_adult)   one row per person; a switch updates it
 public.my_goals()        the caller's challenge and the challenges they voted on
 ```
 
 - `side` keeps `back` and `doubt`, so types, CSS classes and tests keep their names. Only labels change.
-- `cast_vote` requires a signed-in caller (guests count), an alias of 1 to 24 characters and the 18+ confirmation on a first vote, an open room before its cutoff on the server clock, and that the caller is not the owner. It locks the room row and updates counts, names, the latest five activity lines and the revision in the same transaction. Voting the same side twice changes nothing.
+- `cast_vote` requires a signed-in caller (guests count), an alias of 1 to 24 characters and the 18+ confirmation on a first vote, an open room before its cutoff on the server clock, and that the caller is not the owner. It locks the room row and rewrites the two name lists, the latest five activity lines, the participant count and the revision in the same transaction. Voting the same side twice changes nothing.
+- A first vote creates the caller's row in `wallets` and stores the alias there, as `place_bet` does today. A person keeps one alias.
+- Counts are the lengths of the two public lists, so `rooms` gains no column. Shortcut: the whole list ships with every update, so add count columns when a room passes a few hundred voters.
 - Backfill: one vote per person per room from `positions`. Alex's room becomes 1 Confident (Tim) and 1 Not convinced (ss).
-- `place_bet` loses its execute grant for `anon` and `authenticated`. The function, `positions` and `wallets` stay as history. Tests that call it move to `cast_vote`.
-- `get_my_position` returns alias, side and owner flag from `votes`.
+- The migration then rebuilds `backers`, `doubters` and `activity` for every room from `votes`, with aliases and sides only. A room nobody votes on again must not keep amounts in its public row.
+- `get_my_position` changes one thing: `side` is read from `votes`. The alias still comes from `wallets` and the owner flag from `ownership`. An owner has no vote, so the owner flag cannot come from `votes`.
+- `place_bet` keeps its grant for now, and its body is replaced by one line that raises "This page is out of date. Reload to vote." It writes nothing. `positions` and `wallets` stay as history. Tests that call it move to `cast_vote`.
+- `back_total` and `doubt_total` stay on `rooms` as recorded history and are no longer shown.
 - `open_market` and `open_indicator_market` are unchanged.
 - Known limit: one person can vote again from a second guest session. Votes carry no value, so this only skews a tally. A CAPTCHA on guest sign-in is the upgrade if it is abused.
+
+### Rollout order for the votes slice
+
+The client and the database cannot change at the same instant, so the order is fixed.
+
+1. Deploy the new client first. It reads names from the two lists and ignores amounts, so it renders the public row before and after the migration. Until `cast_vote` exists, the vote buttons say voting is being updated.
+2. Kah How applies the migration.
+3. A tab still running the old client gets the reload message when it tries to stake, because that client prints the server's message. Its lists can show a broken amount until it reloads.
+4. A later cleanup migration revokes `place_bet` and drops `back_total` and `doubt_total`, once no old client is in use.
 
 ## 5. Slices and checks
 
@@ -188,7 +200,7 @@ Working rules for every slice: ponytail (the smallest complete change, and a lin
 | Slice | Change | Proof before moving on |
 | --- | --- | --- |
 | 1 · Banner, no Stripe | `ConceptBanner` in the layout. Delete `app/api/stripe-demo/route.ts`, `app/stripe-demo/stripe.ts` and the env line. The concept checkout component, shown at `/checkout`; `/stripe-demo` redirects there. Home and metadata copy. | A search of `app/` for "stripe" finds only the redirect. The hosts found in the build output do not include `api.stripe.com` or `checkout.stripe.com`. The six rules in section 4 hold on `/checkout`. The bar shows at 320, 390 and 1440 px and stays while scrolling. The skip link is still the first Tab stop. |
-| 2 · Votes | Migration, SQL tests, `room.tsx`, `market.ts`. | Tests: one vote per person; a switch moves one count; the owner is refused; a vote at or after cutoff is refused; the public row holds aliases only; `place_bet` cannot be called. Two phones and a signed-out screen agree. "128 of 240" does not wrap at 320 px. |
+| 2 · Votes | `room.tsx` and `market.ts` first, then the migration and SQL tests, in the rollout order in section 4. | Tests: one vote per person; a switch moves one count; the owner is refused a vote and still sees Withdraw; a vote at or after cutoff is refused; the public lists hold aliases and sides only, in rooms with and without a new vote; no account ID appears in the public row; `place_bet` refuses with the reload message and writes nothing. Before the migration, the new client renders the old row and says voting is being updated. Two phones and a signed-out screen agree. "128 of 240" does not wrap at 320 px. |
 | 3 · Checkout in the flow | The same component as the final step of `/new`. | The six rules in section 4 hold on `/new`. A double tap opens one challenge. The receipt appears only after the server confirms the challenge opened. |
 | 4 · Sign-in, Your goals | Header link by sign-in state, a validated `next` path, `my_goals`, `/account`. | A guest votes, saves with email, signs in on a second browser and sees the same vote and challenge. `next=//example.org` and `next=https://example.org` fall back to `/`. A second account sees none of the first account's goals. |
 | 5 · Install, calendar | `app/manifest.ts`, PNG icons, the install button and iPhone sheet, `/c/[slug]/calendar.ics`. | Android Chrome offers install. iPhone Safari adds it and it opens at Your goals. The calendar file opens in Apple Calendar and Google Calendar with both events at the right Singapore time. An alias with a comma, semicolon or line break is escaped. |
@@ -200,7 +212,7 @@ Local, preview and production are separate claims. Each slice reports which of t
 Production settings stay with Kah How.
 
 1. Confirm `20261210151000_indicator_limits.sql` from pull request 1 is applied to the Supabase project. Without it, previews of non-weight goals fail.
-2. Apply the votes migration when slice 2 is approved. The exact command comes with that slice.
+2. Apply the votes migration after the new client is live, following the rollout order in section 4. The exact command comes with that slice.
 3. After slice 1 is live, delete `STRIPE_TEST_SECRET_KEY` from Vercel (Production and Preview) and roll the key in Stripe.
 4. Supabase Auth: anonymous sign-ins on; manual linking on, which Supabase requires to turn a guest into a saved account ([Supabase](https://supabase.com/docs/guides/auth/auth-anonymous/convert)); Site URL and redirect list include `https://healthyfutures.vercel.app/account`; a verified sender for confirmation and reset emails; the Google provider if wanted, then `NEXT_PUBLIC_ENABLE_GOOGLE_AUTH=true` on Vercel.
 5. Approve 192, 512 and 180 px PNG icons rendered from `public/health-futures-icon.svg`.

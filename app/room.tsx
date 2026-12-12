@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   cutoffLabel, formatMoney, goalLabel, goalSummary, initialGuestBalance, marketClient,
-  marketIntentId, positionAmounts, positionErrorMessage, refreshMarket,
+  marketIntentId, positionAmounts, positionErrorMessage, refreshMarket, simulatedMoneyNotice,
   type Guest, type Market, type Position, type Receipt, type Side,
 } from "./market";
 
@@ -456,6 +456,7 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
                 </div>
               )}
               {error && <p role="alert" className="form-error">{error}</p>}
+              <p className="quiet">{simulatedMoneyNotice}</p>
               <div className="form-actions">
                 <button className="button button-primary" type="submit" disabled={pending}>
                   {pending ? "Confirming…" : retryOnly ? "Retry confirmation" : `Confirm ${formatMoney(draft.amount)}`}

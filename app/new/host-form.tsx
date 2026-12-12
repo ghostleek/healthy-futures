@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
-  cutoffLabel, formatMoney, goalLabel, goalMetrics, goalSummary, hostBudget, marketClient, marketIntentId,
+  cutoffLabel, formatMoney, goalLabel, goalMetrics, goalSummary, hostBudget, marketClient, marketIntentId, simulatedMoneyNotice,
   type GoalMetric,
 } from "../market";
 import styles from "./host.module.css";
@@ -50,6 +50,15 @@ type Assessment = {
   example_weeks: number;
 };
 
+type IndicatorAssessment = {
+  eligible: boolean;
+  reason: "invalid" | "change_limit" | "pace_limit" | "duration_limit" | null;
+  breaches: string[];
+  max_change?: number;
+  min_weeks?: number;
+  max_weeks?: number;
+};
+
 const singaporeDate = new Intl.DateTimeFormat("en-SG", {
   year: "numeric",
   month: "numeric",
@@ -79,6 +88,20 @@ function eligibilityError(result: Assessment) {
   return reasons.join(" ") || "This goal is outside the demo’s eligibility range.";
 }
 
+function indicatorError(result: IndicatorAssessment, unit: string) {
+  const reasons: string[] = [];
+  if (result.breaches.includes("change_limit")) {
+    reasons.push(`The demo allows at most ${result.max_change} ${unit} for this indicator.`);
+  }
+  if (result.breaches.includes("pace_limit")) {
+    reasons.push(`Choose at least ${result.min_weeks} weeks for that amount.`);
+  }
+  if (result.breaches.includes("duration_limit")) {
+    reasons.push(`Choose ${result.max_weeks} weeks or fewer.`);
+  }
+  return reasons.join(" ") || "Enter a positive amount of change and a whole number of weeks.";
+}
+
 function readError(cause: unknown, fallback: string) {
   return cause && typeof cause === "object" && "message" in cause && typeof cause.message === "string"
     ? cause.message
@@ -88,16 +111,27 @@ function readError(cause: unknown, fallback: string) {
 export function HostForm() {
   const router = useRouter();
   const [metric, setMetric] = useState<GoalMetric>("weight");
+  const [weeksInput, setWeeksInput] = useState("");
   const [draft, setDraft] = useState<Preview | null>(null);
   const listing = draft?.listing;
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const submitGuard = useRef(false);
+  const goalVersion = useRef(0);
   const previewButton = useRef<HTMLButtonElement>(null);
   const focusPreview = useCallback((heading: HTMLHeadingElement | null) => heading?.focus(), []);
   const client = marketClient();
-  const selectedMetric = goalMetrics[metric];
+  const guide = goalMetrics[metric];
+  const weekCount = Number(weeksInput);
+  const showGoalDate = Number.isInteger(weekCount) && weekCount > 0 && weekCount <= 520;
+
+  function pickMetric(next: GoalMetric) {
+    const example = goalMetrics[next].example;
+    setMetric(next);
+    setWeeksInput(example ? String(example.weeks) : "");
+    setError("");
+  }
 
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,6 +141,7 @@ export function HostForm() {
       return;
     }
 
+    const version = goalVersion.current;
     const values = new FormData(event.currentTarget);
     const name = String(values.get("name") ?? "").trim();
     const cutoff = new Date(`${String(values.get("cutoff"))}:00+08:00`);
@@ -119,7 +154,7 @@ export function HostForm() {
     const isAdult = values.get("adult") === "on";
     const stake = Number(values.get("stake"));
     if (!hostStakes.includes(stake)) {
-      setError("Choose a stake from the available amounts.");
+      setError("Choose one of the available stake amounts.");
       return;
     }
 
@@ -146,6 +181,7 @@ export function HostForm() {
           p_weeks: weeks,
         };
         const check = await client.rpc("assess_goal", weightGoal);
+        if (version !== goalVersion.current) return;
         if (check.error) throw check.error;
         const result = check.data as Assessment | null;
         if (!result?.eligible) {
@@ -160,12 +196,22 @@ export function HostForm() {
           setError("Confirm you are at least 18.");
           return;
         }
-        if (selectedMetric.clinician && !clinicianGuided) {
+        if (guide.clinician && !clinicianGuided) {
           setError("Confirm that you set this goal with a clinician before listing.");
           return;
         }
         if (!Number.isFinite(change) || change <= 0 || !Number.isInteger(weeks) || weeks <= 0) {
           setError("Enter a positive amount of change and a whole number of weeks.");
+          return;
+        }
+        const check = await client.rpc("assess_indicator", {
+          p_goal_metric: metric, p_goal_change: change, p_weeks: weeks,
+        });
+        if (version !== goalVersion.current) return;
+        if (check.error) throw check.error;
+        const result = check.data as IndicatorAssessment | null;
+        if (!result?.eligible) {
+          setError(result ? indicatorError(result, guide.unit) : "We couldn’t check your goal. Try again.");
           return;
         }
         goal = { p_goal_metric: metric, p_goal_change: change, p_clinician_guided: clinicianGuided };
@@ -231,42 +277,82 @@ export function HostForm() {
 
   return (
     <>
-      <form className={styles.form} onSubmit={preview} hidden={Boolean(draft)}>
+      <form
+        className={styles.form}
+        onSubmit={preview}
+        // A verdict for inputs that have since changed is dropped rather than shown.
+        onInput={() => { goalVersion.current += 1; }}
+        hidden={Boolean(listing)}
+      >
         <fieldset className={styles.fields}>
-          <legend className={styles.sectionTitle}>Your health goal</legend>
-          <div className={styles.inputs}>
-            <label>
-              Public alias
-              <input name="name" maxLength={24} autoComplete="nickname" required />
-            </label>
-            <label>
-              Health indicator
-              <select value={metric} onChange={(event) => {
-                setMetric(event.target.value as GoalMetric);
-                setError("");
-              }}>
-                {Object.entries(goalMetrics).map(([value, option]) => (
-                  <option key={value} value={value}>{option.name}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <p className="quiet">{metric === "weight"
-            ? "Starting weight, height and attestations stay private."
-            : "Enter the planned change only. Keep individual readings and test results private."}</p>
-          <div className={styles.inputs}>
-            {metric === "weight" && (
-              <>
-                <label>Height (cm)<input name="height" type="number" min="0.01" step="any" required /></label>
-                <label>Starting weight (kg)<input name="weight" type="number" min="0.01" step="any" required /></label>
-              </>
-            )}
-            <label key={metric}>{selectedMetric.amountLabel}
-              <input name={metric === "weight" ? "loss" : "change"} type="number" min={metric === "weight" ? "0.01" : "0"} step="any" required />
-            </label>
-            <label>Weeks<input name="weeks" type="number" min="1" step="1" required /></label>
+          <legend className={styles.sectionTitle}>What do you want to change?</legend>
+          <div className="indicator-options">
+            {(Object.keys(goalMetrics) as GoalMetric[]).map((value) => (
+              <label key={value} className="indicator-option">
+                <input
+                  type="radio"
+                  name="metric"
+                  value={value}
+                  checked={metric === value}
+                  onChange={() => pickMetric(value)}
+                />
+                <span>
+                  {goalMetrics[value].name}
+                  <small>{goalMetrics[value].exampleLabel}</small>
+                </span>
+              </label>
+            ))}
           </div>
         </fieldset>
+        <div className={styles.inputs}>
+          {metric === "weight" && (
+            <>
+              <label>Height (cm)<input name="height" type="number" min="0.01" step="any" required /></label>
+              <label>Starting weight (kg)<input name="weight" type="number" min="0.01" step="any" required /></label>
+            </>
+          )}
+          <label key={metric}>{guide.amountLabel}
+            <input
+              name={metric === "weight" ? "loss" : "change"}
+              type="number"
+              min={metric === "weight" ? "0.01" : "0"}
+              max={guide.maxChange ?? undefined}
+              step="any"
+              defaultValue={guide.example?.change}
+              required
+            />
+          </label>
+          <label>Weeks
+            <input
+              name="weeks"
+              type="number"
+              min={guide.minWeeks}
+              max={guide.maxWeeks ?? undefined}
+              step="1"
+              value={weeksInput}
+              onChange={(event) => setWeeksInput(event.target.value)}
+              required
+            />
+          </label>
+        </div>
+        <div className="goal-guide">
+          <p>{guide.limits}</p>
+          {showGoalDate && <p>Goal date · <strong>{goalLabel(targetDate(weekCount))}</strong></p>}
+          {guide.notice && <p>{guide.notice}</p>}
+          <p className="quiet">{metric === "weight"
+            ? "Starting weight, height and attestations are private."
+            : "Enter the planned change only. Keep individual readings and test results private."}</p>
+          <details>
+            <summary>Why these limits</summary>
+            <ul>
+              {guide.sources.map((source) => (
+                <li key={source.url}>
+                  <a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
         <fieldset className={styles.checks}>
           <legend className="eyebrow">Eligibility checks</legend>
           <label className="checkbox"><input type="checkbox" name="adult" />I’m 18 or older.</label>
@@ -277,7 +363,7 @@ export function HostForm() {
               <label className="checkbox"><input type="checkbox" name="no-contraindication" />I know of no medical reason to avoid this goal.</label>
             </>
           )}
-          {selectedMetric.clinician && (
+          {guide.clinician && (
             <label className="checkbox" key={metric}>
               <input type="checkbox" name="clinician-guided" />I set this goal with a clinician.
             </label>
@@ -285,11 +371,17 @@ export function HostForm() {
         </fieldset>
         <fieldset className={styles.fields}>
           <legend className={styles.sectionTitle}>Your stake and cutoff</legend>
+          <label>
+            Public alias
+            <input name="name" maxLength={24} autoComplete="nickname" required />
+          </label>
           <div className={styles.inputs}>
             <label>
               Host stake
               <select className={styles.moneyInput} name="stake" defaultValue={hostBudget}>
-                {hostStakes.map((amount) => <option key={amount} value={amount}>{formatMoney(amount)}</option>)}
+                {hostStakes.map((amount) => (
+                  <option key={amount} value={amount}>{formatMoney(amount)}</option>
+                ))}
               </select>
             </label>
             <label>Entry cutoff (Singapore time)<input name="cutoff" type="datetime-local" required /></label>
@@ -300,7 +392,7 @@ export function HostForm() {
           </label>
           <p className="quiet" id="charity-hint">If you miss your goal, any stake left after Doubt payouts goes into a simulated charity total.</p>
         </fieldset>
-        {error && !draft && <p className="form-error" role="alert">{error}</p>}
+        {error && !listing && <p className="form-error" role="alert">{error}</p>}
         <button ref={previewButton} className="button button-primary" type="submit" disabled={pending}>
           {pending ? "Checking goal…" : "Preview challenge"}
         </button>
@@ -326,6 +418,7 @@ export function HostForm() {
             I agree to publish the fields shown in the public preview.
           </label>
           {error && <p className="form-error" role="alert">{error}</p>}
+          <p className="quiet">{simulatedMoneyNotice}</p>
           <div className="form-actions">
             <button className="button button-primary" type="submit" disabled={pending || !consent}>
               {pending ? "Opening challenge…" : "Open challenge"}

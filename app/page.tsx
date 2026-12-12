@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { readMarket } from "./market";
+import { readMarket, simulatedMoneyNotice } from "./market";
 import { Room } from "./room";
 import styles from "./home.module.css";
 
@@ -14,7 +14,7 @@ export default async function Home() {
       <section className={styles.hero} aria-labelledby="home-title" data-enter>
         <div className={styles.copy}>
           <h1 id="home-title">Put your goal <span>on the line.</span></h1>
-          <p>Set a health goal. Friends can back you or bet against you in simulated Singapore dollars.</p>
+          <p>Set a health goal. Friends can back you or bet against you. {simulatedMoneyNotice}</p>
           <div className={styles.actions}>
             <Link className="button button-primary" href="/new">Start a challenge <span aria-hidden="true">↗</span></Link>
             <Link className="text-link" href={room ? "/c/alex" : "#alex"}>View Alex’s challenge <span aria-hidden="true">{room ? "↗" : "↓"}</span></Link>

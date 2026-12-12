@@ -9,7 +9,7 @@ const origin = process.env.NEXT_PUBLIC_SITE_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "http://localhost:3000");
 
-const description = "Set a health goal. Friends can back you or bet against you in simulated Singapore dollars.";
+const description = "Set a health goal and let friends take a side in simulated Singapore dollars. No payments or cash value.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(origin),
@@ -54,13 +54,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               Health Futures
             </Link>
             <div className="site-nav">
-              <span className="site-label">Simulated money</span>
+              <span className="site-label">Simulated S$</span>
               <Link className="text-link account-link" href="/account">Account</Link>
             </div>
           </header>
           {children}
           <footer className="site-footer">
-            <span>Adults only · Simulated money with no cash value · Not medical advice</span>
+            <span>Adults only · No payments or cash value · Not medical advice</span>
             {stripeTestKey() && <Link className="text-link" href="/stripe-demo">Stripe test checkout</Link>}
           </footer>
         </div>

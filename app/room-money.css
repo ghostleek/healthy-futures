@@ -1,0 +1,298 @@
+.money-room {
+  --campaign-gap: clamp(20px, 3.4vw, 42px);
+  --campaign-rule: #53534a;
+  padding-block: clamp(28px, 5vw, 66px);
+}
+
+#challenge-title,
+.campaign-goal,
+.campaign-total,
+.campaign-choice,
+.campaign-share [role="status"],
+.campaign-ledger {
+  overflow-wrap: anywhere;
+}
+
+.campaign-main,
+.campaign-history {
+  display: grid;
+  grid-template-columns: var(--split-columns);
+  gap: var(--campaign-gap);
+  align-items: start;
+}
+
+.campaign-intro {
+  display: grid;
+  gap: clamp(12px, 2vw, 24px);
+}
+
+.campaign-host {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.campaign-portrait {
+  width: clamp(58px, 7vw, 78px);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+}
+
+.campaign-initial {
+  display: grid;
+  place-items: center;
+  background: var(--pink);
+  color: var(--ink);
+  font: 700 36px/1 var(--display);
+  text-transform: uppercase;
+}
+
+.money-room #challenge-title {
+  max-width: 13ch;
+  font-size: clamp(39px, 6.6vw, 81px);
+  letter-spacing: -.055em;
+}
+
+.campaign-goal {
+  font: 700 clamp(18px, 2.4vw, 26px)/1.18 var(--display);
+  letter-spacing: -.035em;
+  text-wrap: pretty;
+}
+
+.campaign-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 14px clamp(14px, 2.5vw, 26px);
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.campaign-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.campaign-facts dd { font-weight: 700; }
+.campaign-host-stake, .campaign-split dd, .campaign-total, .campaign-ledger strong {
+  font-variant-numeric: tabular-nums;
+}
+.campaign-facts .campaign-host-stake {
+  font: 700 25px/1 var(--display);
+  letter-spacing: -.015em;
+}
+
+.campaign-panel {
+  display: grid;
+  gap: 18px;
+  padding: clamp(16px, 2.5vw, 28px);
+  background: var(--ink);
+  border-radius: 20px;
+  color: var(--paper);
+}
+
+.campaign-chart-head,
+.campaign-split,
+.campaign-ledger li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.campaign-chart-head,
+.campaign-split {
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.campaign-status {
+  color: #f4efe4;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid #a4a094;
+  font-weight: 600;
+}
+
+.campaign-status-open {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--ink);
+}
+
+.campaign-total {
+  display: block;
+  margin: 14px 0 4px;
+  color: var(--lime);
+  font: 700 clamp(45px, 6.2vw, 81px)/.95 var(--display);
+  letter-spacing: -.035em;
+}
+
+.campaign-total-label, .campaign-choices p { color: #efeadd; }
+.campaign-total-label { font-size: 14px; }
+
+.campaign-meter {
+  display: flex;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--campaign-rule);
+  overflow: hidden;
+  margin-block: 16px 8px;
+}
+
+.campaign-meter-filled { background: var(--doubt); }
+.campaign-meter span { background: var(--pink); }
+
+.campaign-split {
+  align-items: start;
+  line-height: 1.15;
+}
+
+.campaign-split dt::before {
+  content: "";
+  display: inline-block;
+  height: 9px;
+  width: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--pink);
+}
+
+.campaign-split-doubt { text-align: right; }
+.campaign-split-doubt dt::before { background: var(--doubt); }
+
+.campaign-split dd {
+  margin-top: 3px;
+  font: 700 clamp(19px, 2.5vw, 26px)/1 var(--display);
+  letter-spacing: -.015em;
+}
+
+.campaign-choices,
+.campaign-teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.campaign-choices p {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.campaign-choice {
+  --button-fill: var(--pink);
+  --button-hover: var(--pink-hover);
+  --button-border: transparent;
+  min-height: 48px;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.campaign-choices > div {
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.campaign-choice span { flex: none; }
+.campaign-choice-doubt {
+  --button-fill: var(--doubt);
+  --button-hover: var(--doubt-hover);
+}
+
+.campaign-closed, .campaign-share { border-top: 1px solid var(--campaign-rule); }
+
+.campaign-closed {
+  padding-top: 14px;
+  font-weight: 700;
+}
+
+.campaign-panel .campaign-form,
+.campaign-panel .campaign-receipt {
+  margin: 0;
+  color: var(--ink);
+}
+
+.campaign-panel .campaign-form {
+  max-width: none;
+  padding: 12px;
+  background: var(--paper);
+}
+
+.campaign-form .amount-buttons { margin-top: 7px; }
+.campaign-form .form-actions .button { flex-grow: 1; }
+
+.campaign-share {
+  padding-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  font-size: 13px;
+}
+
+.campaign-share .button {
+  --button-text: var(--paper);
+  --button-fill: transparent;
+  --button-border: #a4a094;
+  --button-hover: var(--campaign-rule);
+}
+
+.campaign-share .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.campaign-share [role="status"] { width: 100%; }
+.campaign-share [role="status"]:not(:empty) { margin-top: 8px; }
+
+.campaign-share :focus-visible,
+.campaign-choices :focus-visible { outline-color: var(--lime); }
+
+.campaign-history {
+  margin-top: var(--campaign-gap);
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.campaign-teams { gap: 12px; }
+
+.campaign-team {
+  border-top: 5px solid var(--pink);
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--pink-soft);
+}
+.campaign-team-doubt {
+  border-color: #d4a88d;
+  background: var(--doubt);
+}
+
+.money-room .campaign-history :is(h2, h3) {
+  font: 700 clamp(20px, 2.7vw, 28px)/1.05 var(--display);
+  letter-spacing: -.035em;
+}
+
+.campaign-team .quiet { margin-top: 7px; }
+.campaign-ledger { margin-top: 8px; }
+
+.campaign-ledger li {
+  gap: 0 8px;
+  padding-block: 6px;
+  border-bottom: 1px solid rgb(32 33 31 / 14%);
+  font-size: 14px;
+}
+
+.campaign-ledger strong { white-space: nowrap; }
+
+@media (max-width: 680px) {
+  .money-room #challenge-title { font-size: clamp(38px, 10vw, 60px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .campaign-meter span { transition: width .2s ease; }
+}

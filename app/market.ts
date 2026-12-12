@@ -1,10 +1,12 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 
 export type Side = "back" | "doubt";
 
 // Each existing ledger unit represents one simulated Singapore dollar.
 export const simulatedMoneyNotice = "Simulated Singapore dollars only. No payments or cash value.";
 export const hostBudget = 5_000;
+export const positionAmounts = [10, 50, 100] as const;
+export const initialGuestBalance = 1_000;
 
 type GoalGuide = {
   name: string;
@@ -136,7 +138,7 @@ export function goalSummary(metric: GoalMetric | undefined, change: number | str
     case "weekly_activity":
       return `Add ${change} minutes of activity per week in ${duration}`;
     default:
-      return `${change} kg in ${duration}`;
+      return `Lose ${change} kg in ${duration}`;
   }
 }
 
@@ -176,6 +178,23 @@ export function marketClient() {
   return browser;
 }
 
+export async function ensureMarketSession(client: SupabaseClient): Promise<Session> {
+  const { data, error } = await client.auth.getSession();
+  if (error) throw error;
+  if (data.session) return data.session;
+
+  const signIn = await client.auth.signInAnonymously();
+  if (signIn.error) throw signIn.error;
+  if (!signIn.data.session) throw new Error("We couldn’t start a guest session. Try again.");
+  return signIn.data.session;
+}
+
+export function marketErrorMessage(cause: unknown, fallback = "") {
+  return cause && typeof cause === "object" && "message" in cause && typeof cause.message === "string"
+    ? cause.message
+    : fallback;
+}
+
 export async function readMarket(slug: string) {
   try {
     const client = marketClient();
@@ -211,6 +230,19 @@ const wholeDollar = new Intl.NumberFormat("en-SG", { maximumFractionDigits: 0 })
 
 export function formatMoney(value: number) {
   return `S$${wholeDollar.format(value)}`;
+}
+
+export function positionErrorMessage(message: string) {
+  switch (message) {
+    case "Sign in before placing chips.":
+      return "Sign in before taking a side.";
+    case "Choose Back or Doubt and 10, 50 or 100 chips.":
+      return `Choose Back or Doubt and an amount (${positionAmounts.map(formatMoney).join(", ")}).`;
+    case "Your wallet does not have enough play chips.":
+      return "Your simulated balance is too low for this amount.";
+    default:
+      return message;
+  }
 }
 
 const cutoffFormat = new Intl.DateTimeFormat("en-SG", {

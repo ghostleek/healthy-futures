@@ -4,7 +4,7 @@ Spec Kit · 10 December 2026 · [Feature spec](spec.md)
 
 ## Summary
 
-Use one Next.js App Router app with TypeScript and Tailwind, and deploy on Vercel. Supabase is confirmed for Auth, Postgres and Realtime. Use the same room for the pinned root and the shareable market URL. Guests can participate asynchronously until the fixed cutoff and read the room afterward. Put the signed-out experience first. Use synthetic fixtures in the public repository and discard raw demo measurements after validation.
+Use one Next.js App Router app with TypeScript and plain CSS, and deploy on Vercel. Supabase is confirmed for Auth, Postgres and Realtime. Use the same room for the pinned root and the shareable market URL. Guests can participate asynchronously until the fixed cutoff and read the room afterward. Put the signed-out experience first. Use synthetic fixtures in the public repository and discard raw demo measurements after validation.
 
 ## Working slices
 
@@ -16,6 +16,12 @@ Use one Next.js App Router app with TypeScript and Tailwind, and deploy on Verce
 | 3 · Ring the bell | After the two-phone proof, add a separate 90-second room with a capped soft close if time permits. Rehearse on a second host account. |
 
 Make and push a focused commit as each working change lands. Deploy working slices to the project URL and verify the signed-out experience after each deploy.
+
+## Dollar-first campaign update
+
+1. Keep the stored integer ledger and RPC contract. Interpret each stored unit as one whole simulated Singapore dollar.
+2. Put the campaign total and Back/Doubt amounts next to the goal. Use the existing editorial ink illustrations with a stronger pink, ink and lime palette.
+3. Show dollar amounts for guest position selection, confirmations, receipts, private balances, activity and host setup. Use local synthetic data to check both sides and host setup, then inspect the desktop and mobile layouts.
 
 ## Technical decisions
 
@@ -33,21 +39,22 @@ Use the editorial ink direction from the spec review across the landing page, ch
 
 ## Interaction references
 
-- Keep the two choices clear and label each side’s share separately from participant count. [Stadium Live question](https://mobbin.com/explore/screens/959fc917-12d1-4974-836d-9a9ad57cdcad) · [Pick Percentages](https://mobbin.com/explore/screens/25ab366f-9d7a-4451-a437-f551e8d872e3)
-- Confirm the exact S$ demo amount and terms before showing the server receipt. [Kickstarter pledge](https://mobbin.com/explore/screens/c92196f6-5fbc-4f66-971b-c1aa4e6c8a55)
+- Lead with the campaign total and place its actions nearby. Keep supporter activity underneath. [GoFundMe campaign](https://www.gofundme.com/f/be-the-reason-220-children-eat-today-please-donate-now) · [Give.Asia campaign](https://give.asia/campaign/help-migrant-worker-nagaraj-heal)
+- Keep the two choices clear and label the money split separately from participant count. [Stadium Live question](https://mobbin.com/explore/screens/959fc917-12d1-4974-836d-9a9ad57cdcad) · [Pick Percentages](https://mobbin.com/explore/screens/25ab366f-9d7a-4451-a437-f551e8d872e3)
+- Confirm the exact S$ amount and terms before showing the server receipt. [Kickstarter pledge](https://mobbin.com/explore/screens/c92196f6-5fbc-4f66-971b-c1aa4e6c8a55)
 - Label goal input units and show actual public fields before consent. [Any Distance goal settings](https://mobbin.com/explore/screens/fdfcbf5f-ffcd-4856-beac-df802fe0db10) · [ChatGPT sharing preview](https://mobbin.com/explore/flows/c10d00f2-0cf7-44e1-b6c0-cb5826f8e227)
 - Keep one link for the room and confirm when it is copied. [Chipotle group order link](https://mobbin.com/explore/flows/e7ef68fe-cb9a-416e-b9cd-111fffe224ff)
 
 ## Social sharing
 
-- Use the [1200 × 630 SGD share card](public/share/health-futures-sgd.png) for Open Graph and X large-image metadata on the landing page and public room. Resolve the image URL against the deployed origin so signed-out crawlers can fetch it. Verify both routes return the metadata and image without authentication.
-- Describe the share card as a simulated-SGD challenge.
+- Use the [1200 × 630 share card](public/share/health-futures-sgd.png) for Open Graph and X large-image metadata on the landing page and public room. Resolve the image URL against the deployed origin so signed-out crawlers can fetch it. Verify both routes return the metadata and image without authentication.
+- Set the image alt text to “Health Futures. Put your goal on the line. Simulated Singapore dollars.”
 
 ## Landing first screen
 
-- Lead with “Will you win the bet on your health?” and “Or lose your physique, $ and rep?” Show that the S$ amounts are simulated with the pitch and room actions.
-- On the pinned root and shared room link, show the labelled example goal, Singapore-time cutoff and Back and Doubt on the first phone screen while the market is open. Explain what each side risks before confirmation. After cutoff, show the locked room at the same URLs.
-- Check the signed-out first screen at 390 px and check for overflow at 320 px. In five seconds, a first-time visitor should be able to explain the goal and the two choices. Verify both actions from the shared link through to the simulated-SGD receipt.
+- Lead with “Put your goal on the line.” Explain the simulated S$ stakes with the pitch and room actions.
+- Feature the example room on the root and lead with the example goal, Singapore-time cutoff and Back and Doubt on the shared room link. Explain what each side risks before confirmation. After cutoff, show the locked room at the same URLs.
+- Check the signed-out first screen at 390 px and check for overflow at 320 px. In five seconds, a first-time visitor should be able to explain the goal and the two choices. Verify both actions from the shared link through to the S$ receipt.
 
 ## Verification before submission
 

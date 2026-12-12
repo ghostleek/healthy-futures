@@ -1,0 +1,136 @@
+.header,
+.form {
+  max-width: 780px;
+  margin-inline: auto;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, .42fr);
+  align-items: end;
+  gap: clamp(16px, 4vw, 32px);
+  margin-bottom: clamp(24px, 5vw, 44px);
+}
+
+.page .header h1 {
+  font-size: clamp(44px, 8vw, 82px);
+  text-wrap: normal;
+}
+
+.header p {
+  max-width: 42ch;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: clamp(16px, 2.4vw, 19px);
+}
+
+.budget,
+.previewStake {
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background: var(--lime);
+}
+
+.budget {
+  padding: clamp(14px, 2.4vw, 20px);
+  border-width: 1.5px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.budget dt,
+.facts dt {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.budget dd,
+.previewStake dd {
+  color: var(--ink);
+  font: 700 clamp(36px, 5vw, 56px)/.97 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+
+.budget dd {
+  margin-top: 4px;
+}
+
+.form {
+  display: grid;
+  gap: 20px;
+  padding: clamp(16px, 4vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.fields,
+.checks {
+  display: grid;
+  min-width: 0;
+}
+
+.fields { gap: 12px; }
+.checks { gap: 2px; }
+
+.sectionTitle {
+  margin-bottom: 12px;
+  font: 700 clamp(23px, 4vw, 33px)/1 var(--display);
+  letter-spacing: -.045em;
+}
+
+.inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.inputs label { min-width: 0; }
+
+.form .moneyInput {
+  border-color: var(--ink);
+  background: var(--lime);
+  font-family: var(--display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.form > button { justify-self: start; }
+
+.preview {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.preview h2 {
+  font: 700 clamp(32px, 6vw, 58px)/.98 var(--display);
+  letter-spacing: -.06em;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(155px, 1.4fr) minmax(0, 1fr) minmax(0, .8fr);
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 10px;
+}
+
+.facts dd { font-weight: 700; }
+
+.previewStake { padding: 12px 14px; }
+
+@media (max-width: 600px) {
+  .header { grid-template-columns: 1fr; }
+  .budget { justify-self: start; }
+}
+
+@media (max-width: 480px) {
+  .inputs { grid-template-columns: 1fr; }
+  .form > button { justify-self: stretch; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .previewStake { grid-column: 1 / -1; }
+}

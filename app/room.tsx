@@ -1,14 +1,18 @@
 "use client";
 
+import type { Session } from "@supabase/supabase-js";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  cutoffLabel, formatMoney, goalLabel, goalSummary, marketClient, marketIntentId, refreshMarket, simulatedMoneyNotice,
+  cutoffLabel, ensureMarketSession, formatMoney, goalLabel, goalSummary, initialGuestBalance, marketClient,
+  marketErrorMessage, marketIntentId, positionAmounts, positionErrorMessage, refreshMarket, simulatedMoneyNotice,
   type Guest, type Market, type Position, type Receipt, type Side,
 } from "./market";
+import "./room-money.css";
 
-const amounts = [10, 50, 100];
+const sides = ["back", "doubt"] as const;
+const sideLabel = { back: "Back", doubt: "Doubt" };
 
 type Intent = {
   p_slug: string;
@@ -22,43 +26,34 @@ type Intent = {
 type Draft = {
   side: Side;
   amount: number;
-  alias: string;
-  adult: boolean;
 };
+
+type PendingPosition = { payload: Intent; actorId: string };
 
 const prompts = {
-  back: "Pay your pledge if the challenger succeeds.",
-  doubt: "Risk a stake for a possible profit if the challenger misses.",
+  back: "Your pledge goes to the challenger if they succeed.",
+  doubt: "Your stake can earn a profit if the challenger misses.",
 };
 
-const positionErrors: Record<string, string> = {
-  "Sign in before placing chips.": "Sign in before taking a side.",
-  "Choose Back or Doubt and 10, 50 or 100 chips.": "Choose Back or Doubt and S$10, S$50 or S$100.",
-  "Your wallet does not have enough play chips.": "Your simulated balance is too low for this amount.",
-};
-
-function Team({ side, positions, total, heading: Heading }: {
-  side: Side;
-  positions: Position[];
-  total: number;
+function Ledger({ title, className, positions, heading: Heading }: {
+  title: string;
+  className: string;
+  positions: (Position & { side?: Side; at?: string })[];
   heading: "h2" | "h3";
 }) {
   return (
-    <section className={`team team-${side}`} aria-label={side === "back" ? "Betting for" : "Betting against"}>
-      <div className="team-title">
-        <Heading>{side === "back" ? "Betting for" : "Betting against"}</Heading>
-        <span>{formatMoney(total)}</span>
-      </div>
+    <section className={className} aria-label={title}>
+      <Heading>{title}</Heading>
       {positions.length ? (
-        <ul className="position-list">
+        <ul className="campaign-ledger">
           {positions.map((entry, index) => (
-            <li key={`${index}-${entry.alias}`}>
-              <span>{entry.alias}</span>
-              <span className="chip-count">{formatMoney(entry.chips)}</span>
+            <li key={`${entry.at ?? entry.alias}-${index}`}>
+              <span>{entry.alias}{entry.side && (entry.side === "back" ? " backed" : " doubted")}</span>
+              <strong>{formatMoney(entry.chips)}</strong>
             </li>
           ))}
         </ul>
-      ) : <p className="empty-side">No positions yet.</p>}
+      ) : <p className="quiet">Nobody on this side yet.</p>}
     </section>
   );
 }
@@ -68,34 +63,47 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
   initialClock: number;
   firstPage?: boolean;
 }) {
-  const [room, setRoom] = useState(initialRoom);
+  const [{ room, clock, clockOffset }, setLive] = useState(() => ({
+    room: initialRoom,
+    clock: initialClock,
+    clockOffset: initialClock - Date.now(),
+    serverSample: -Infinity,
+  }));
   const [guest, setGuest] = useState<Guest | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [error, setError] = useState("");
   const [shareStatus, setShareStatus] = useState("");
   const [pending, setPending] = useState(false);
-  const [retryOnly, setRetryOnly] = useState(false);
-  const [clock, setClock] = useState(initialClock);
-  const [clockOffset, setClockOffset] = useState(() => initialClock - Date.now());
+  const [retry, setRetry] = useState<PendingPosition | null>(null);
   const [voidConfirm, setVoidConfirm] = useState(false);
   const [voiding, setVoiding] = useState(false);
   const [voidError, setVoidError] = useState("");
-  const intent = useRef<Intent | null>(null);
   const sending = useRef(false);
   const guestVersion = useRef(0);
   const form = useRef<HTMLFormElement>(null);
   const receiptBlock = useRef<HTMLDivElement>(null);
   const { slug } = initialRoom;
+  const deadline = Date.parse(room.cutoff_at);
+  const isOpen = room.status === "open" && deadline > clock;
 
-  const publishMarket = useCallback((next: Market) => {
-    const serverNow = next.server_now ? Date.parse(next.server_now) : NaN;
-    if (Number.isFinite(serverNow)) {
-      setClock(serverNow);
-      setClockOffset(serverNow - Date.now());
-    }
-    setRoom((current) => Number(next.revision) >= Number(current.revision) ? next : current);
+  const publishMarket = useCallback((room: Market) => {
+    const serverSample = Date.parse(room.server_now ?? "");
+    const receivedAt = Date.now();
+    setLive((current) => {
+      if (Number(room.revision) < Number(current.room.revision)) return current;
+      if (!Number.isFinite(serverSample) || serverSample <= current.serverSample) return { ...current, room };
+      return { room, clock: serverSample, clockOffset: serverSample - receivedAt, serverSample };
+    });
   }, []);
+
+  const updateRoom = useCallback(async () => {
+    const client = marketClient();
+    if (client) {
+      const next = await refreshMarket(client, slug);
+      if (next) publishMarket(next);
+    }
+  }, [publishMarket, slug]);
 
   useEffect(() => {
     const client = marketClient();
@@ -109,21 +117,21 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
       if (next.status === "void") void restoreGuest();
     }
 
-    async function refresh() {
-      const next = await refreshMarket(client!, slug);
+    const refresh = async () => {
+      const next = await refreshMarket(client, slug);
       if (next) publish(next);
-    }
+    };
 
-    async function restoreGuest() {
-      const started = guestVersion.current;
-      const { data } = await client!.auth.getSession();
+    const restoreGuest = async () => {
+      const started = ++guestVersion.current;
+      const { data } = await client.auth.getSession();
       if (!data.session || !active) return;
 
-      const guestPosition = await client!.rpc("get_my_position", { p_slug: slug });
+      const guestPosition = await client.rpc("get_my_position", { p_slug: slug });
       if (active && started === guestVersion.current && guestPosition.data) {
         setGuest(guestPosition.data as Guest);
       }
-    }
+    };
 
     const channel = client.channel(`room:${slug}`)
       .on("postgres_changes", {
@@ -161,58 +169,44 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
   }, [publishMarket, slug]);
 
   useEffect(() => {
-    if (room.status !== "open") return;
-    const client = marketClient();
-    const deadline = Date.parse(room.cutoff_at);
+    if (!isOpen) return;
     let timer: number;
 
-    function updateClock() {
-      const now = Date.now() + clockOffset;
-      setClock(now);
-      if (now < deadline) {
-        schedule();
-        return;
-      }
-      if (client) {
-        void refreshMarket(client, slug).then((next) => {
-          if (next) publishMarket(next);
-        });
-      }
-    }
-
     function schedule() {
-      const wait = Math.max(0, deadline - (Date.now() + clockOffset));
-      timer = window.setTimeout(updateClock, Math.min(wait + 50, 2_147_483_647));
+      const now = Date.now();
+      const wait = deadline - (now + clockOffset);
+      if (wait > 0) {
+        timer = window.setTimeout(schedule, Math.min(wait + 50, 2_147_483_647));
+      } else {
+        setLive((current) => ({ ...current, clock: now + current.clockOffset }));
+        void updateRoom();
+      }
     }
 
     schedule();
     return () => window.clearTimeout(timer);
-  }, [clockOffset, publishMarket, room.cutoff_at, room.status, slug]);
+  }, [clockOffset, deadline, isOpen, updateRoom]);
 
   const stake = room.back_total + room.doubt_total;
   const percent = stake ? (room.back_total / stake) * 100 : 0;
-  const isOpen = room.status === "open" && Date.parse(room.cutoff_at) > clock;
   const canTakeSide = isOpen && !guest?.is_owner;
-  const closedLabel = room.status === "void" ? "Challenge withdrawn. Reserved amounts returned." : "Positions closed";
+  const isWithdrawn = room.status === "void";
+  const draftLocked = pending || retry !== null;
   const roomLink = `/c/${slug}`;
 
   function begin(side: Side) {
-    if (pending || retryOnly) return;
-    if (intent.current && draft?.side === side) {
-      form.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      return;
+    if (draftLocked) return;
+    if (draft?.side !== side) {
+      setError("");
+      setReceipt(null);
+      setDraft({ side, amount: 50 });
     }
-
-    intent.current = null;
-    setError("");
-    setReceipt(null);
-    setDraft({ side, amount: 50, alias: guest?.alias ?? "", adult: Boolean(guest?.alias) });
     requestAnimationFrame(() => form.current?.focus());
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft || sending.current) return;
+    if (!draft || sending.current || (!isOpen && !retry)) return;
 
     const client = marketClient();
     if (!client) {
@@ -220,73 +214,68 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
       return;
     }
 
-    const alias = (guest?.alias ?? draft.alias).trim();
-    const adult = Boolean(guest?.alias) || draft.adult;
-    if (!alias || !adult) {
+    const fields = new FormData(event.currentTarget);
+    const alias = (guest?.alias ?? String(fields.get("alias") ?? "")).trim();
+    const adult = Boolean(guest?.alias) || fields.has("adult");
+    if (!retry && (!alias || !adult)) {
       setError("Add a public alias and confirm that you’re 18 or older.");
       return;
     }
 
-    const previous = intent.current;
-    const isRetry = previous?.p_side === draft.side
-      && previous.p_alias === alias
-      && previous.p_amount === draft.amount;
-    if (!isOpen && !isRetry) {
-      setError(closedLabel);
-      return;
-    }
-
-    const payload: Intent = {
-      p_slug: slug,
-      p_side: draft.side,
-      p_amount: draft.amount,
-      p_alias: alias,
-      p_intent_id: isRetry ? previous.p_intent_id : marketIntentId(),
-      p_is_adult: adult,
-    };
-
-    intent.current = payload;
     sending.current = true;
     setPending(true);
     setError("");
 
-    let placementStarted = false;
+    let sent = retry;
     try {
-      const session = await client.auth.getSession();
-      if (session.error) throw session.error;
-      if (!session.data.session) {
-        const signIn = await client.auth.signInAnonymously();
-        if (signIn.error) throw signIn.error;
+      let session: Session | null;
+      if (retry) {
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+        session = data.session;
+        if (!session || session.user.id !== retry.actorId) {
+          setError("Return to the account that submitted this position to check it.");
+          return;
+        }
+      } else {
+        session = await ensureMarketSession(client);
       }
-
-      placementStarted = true;
-      const { data, error: betError } = await client.rpc("place_bet", payload);
+      sent = retry ?? {
+        actorId: session.user.id,
+        payload: {
+          p_slug: slug,
+          p_side: draft.side,
+          p_amount: draft.amount,
+          p_alias: alias,
+          p_intent_id: marketIntentId(),
+          p_is_adult: adult,
+        },
+      };
+      // The server deduplicates within an actor, so bind the request to the checked session.
+      const { data, error: betError, status } = await client.rpc("place_bet", sent.payload)
+        .setHeader("Authorization", `Bearer ${session.access_token}`);
+      if (betError && status >= 400 && status < 500 && status !== 408 && status !== 429) {
+        if (!retry || betError.code === "P0001") setRetry(null);
+        setError(positionErrorMessage(marketErrorMessage(betError, "Your position was rejected.")));
+        return;
+      }
       if (betError) throw betError;
-      if (!data || typeof data !== "object" || !("receipt_id" in data)) {
-        throw new Error("We couldn’t load your receipt. Retry to retrieve it.");
-      }
+      if (!data?.receipt_id) throw new Error("Missing position receipt.");
 
       const accepted = data as Receipt;
       guestVersion.current += 1;
       setReceipt(accepted);
-      setGuest({ alias, balance: accepted.balance, side: accepted.side });
+      setGuest({ alias: guest?.alias ?? sent.payload.p_alias, balance: accepted.balance, side: accepted.side });
       setDraft(null);
-      setRetryOnly(false);
-      intent.current = null;
+      setRetry(null);
       requestAnimationFrame(() => receiptBlock.current?.focus());
 
-      const next = await refreshMarket(client, slug);
-      if (next) publishMarket(next);
+      void updateRoom();
     } catch (cause) {
-      const message = cause && typeof cause === "object" && "message" in cause && typeof cause.message === "string"
-        ? cause.message
-        : "";
-      const uncertain = placementStarted
-        && (!message || /fetch|network|load failed|load your receipt|timeout|connection|gateway/i.test(message));
-      setRetryOnly(uncertain);
-      setError(uncertain || !message
+      setRetry(sent);
+      setError(sent
         ? "We couldn’t confirm your position. Retry to check."
-        : positionErrors[message] ?? message);
+        : marketErrorMessage(cause, "We couldn’t start your session. Try again."));
     } finally {
       sending.current = false;
       setPending(false);
@@ -315,10 +304,7 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
       publishMarket(data as Market);
       setVoidConfirm(false);
     } catch (cause) {
-      const message = cause && typeof cause === "object" && "message" in cause && typeof cause.message === "string"
-        ? cause.message
-        : "The withdrawal could not be confirmed.";
-      setVoidError(message);
+      setVoidError(marketErrorMessage(cause, "The withdrawal could not be confirmed."));
     } finally {
       setVoiding(false);
     }
@@ -326,171 +312,184 @@ export function Room({ initialRoom, initialClock, firstPage = false }: {
 
   const Title = firstPage ? "h2" : "h1";
   const SectionTitle = firstPage ? "h3" : "h2";
-  const showForm = draft && (isOpen || intent.current);
 
   return (
-    <section className="room" aria-labelledby="challenge-title">
-      <div className="room-heading">
-        <div className="challenger">
-          <Image src="/art/health-futures-avatar.svg" alt="" width={105} height={105} className="avatar" />
-          <div>
-            <p className="eyebrow">Illustrative challenge</p>
-            <Title id="challenge-title">Will {room.challenger_name} succeed?</Title>
-            <p className="goal">{goalSummary(room.goal_metric, room.goal_change ?? room.loss_kg, room.weeks)}</p>
+    <section className="room money-room" aria-labelledby="challenge-title">
+      <div className="campaign-main" data-enter>
+        <header className="campaign-intro">
+          <div className="campaign-host">
+            {slug === "alex" ? (
+              <Image src="/art/health-futures-avatar.svg" alt="" width={78} height={78} className="campaign-portrait" />
+            ) : (
+              <span className="campaign-portrait campaign-initial" aria-hidden="true">{Array.from(room.challenger_name)[0]}</span>
+            )}
+            <span>Illustrative challenge</span>
           </div>
-        </div>
-        <div className="pot" aria-live="polite">
-          <span className="eyebrow">Total betting pot</span>
-          <strong className="pot-number">{formatMoney(stake)}</strong>
-          <span className="quiet">{room.status === "void" ? "Recorded guest stakes" : "Simulated guest stakes"} · {room.participant_count} {room.participant_count === 1 ? "person" : "people"}</span>
-        </div>
-      </div>
 
-      <dl className="room-facts">
-        <div>
-          <dt>{isOpen ? "Take a side by" : "Cutoff"}</dt>
-          <dd><time dateTime={room.cutoff_at}>{cutoffLabel(room.cutoff_at)}</time></dd>
-        </div>
-        <div>
-          <dt>Goal date</dt>
-          <dd><time dateTime={room.goal_date}>{goalLabel(room.goal_date)}</time></dd>
-        </div>
-        <div>
-          <dt>Challenger’s stake</dt>
-          <dd>{formatMoney(room.stake_chips)}</dd>
-        </div>
-      </dl>
-      <p className="quiet">{simulatedMoneyNotice}</p>
+          <Title id="challenge-title">Will {room.challenger_name} succeed?</Title>
+          <p className="campaign-goal">{goalSummary(room.goal_metric, room.goal_change ?? room.loss_kg, room.weeks)}</p>
 
-      {canTakeSide ? (
-        <div className="decision-grid">
-          {(["back", "doubt"] as const).map((choice) => (
-            <div key={choice}>
-              <button
-                className={`button decision-button decision-${choice}`}
-                type="button"
-                disabled={pending || retryOnly || Boolean(guest?.side && guest.side !== choice)}
-                onClick={() => begin(choice)}
-              >
-                {guest?.side === choice
-                  ? choice === "back" ? "Add to Back" : "Add to Doubt"
-                  : `${choice === "back" ? "Back" : "Doubt"} ${room.challenger_name}`}
-                <span aria-hidden="true">↗</span>
-              </button>
-              <p className="quiet">{prompts[choice]}</p>
+          <dl className="campaign-facts">
+            <div>
+              <dt>Challenger’s stake</dt>
+              <dd className="campaign-host-stake">{formatMoney(room.stake_chips)}</dd>
             </div>
-          ))}
-        </div>
-      ) : !isOpen && <p className="closed-note" role="status">{closedLabel}</p>}
+            <div>
+              <dt>{isOpen ? "Take a side by" : "Entry cutoff"}</dt>
+              <dd><time dateTime={room.cutoff_at}>{cutoffLabel(room.cutoff_at)}</time></dd>
+            </div>
+            <div>
+              <dt>Goal date</dt>
+              <dd><time dateTime={room.goal_date}>{goalLabel(room.goal_date)}</time></dd>
+            </div>
+          </dl>
+        </header>
 
-      {showForm && draft && (
-        <form className="position-form" onSubmit={submit} ref={form} tabIndex={-1} aria-label="Confirm position">
-          <SectionTitle>{draft.side === "back" ? "Back" : "Doubt"} {room.challenger_name}</SectionTitle>
-          <fieldset disabled={pending || retryOnly} className="amounts">
-            <legend>Simulated stake</legend>
-            <div className="amount-buttons">
-              {amounts.map((amount) => (
-                <button
-                  className="button amount-button"
-                  type="button"
-                  key={amount}
-                  aria-pressed={draft.amount === amount}
-                  onClick={() => setDraft({ ...draft, amount })}
-                >{formatMoney(amount)}</button>
+        <div className="campaign-panel">
+          <div className="campaign-chart" aria-live="polite">
+            <div className="campaign-chart-head">
+              <span>Simulated SGD</span>
+              <span className={`campaign-status${isOpen ? " campaign-status-open" : ""}`}>
+                {isWithdrawn ? "Withdrawn" : isOpen ? "Open for entries" : "Entries closed"}
+              </span>
+            </div>
+            <strong className="campaign-total">{formatMoney(stake)}</strong>
+            <p className="campaign-total-label">
+              {isWithdrawn ? "Committed before withdrawal" : "Committed by guests"}
+              {" · "}{room.participant_count} {room.participant_count === 1 ? "person" : "people"}
+            </p>
+            <div
+              className={`campaign-meter${stake ? " campaign-meter-filled" : ""}`}
+              role="img"
+              aria-label={stake ? `Back ${Math.round(percent)}%, Doubt ${100 - Math.round(percent)}%` : "No money committed yet"}
+            >
+              <span style={{ width: `${percent}%` }} />
+            </div>
+            <dl className="campaign-split">
+              {sides.map((side) => (
+                <div className={`campaign-split-${side}`} key={side}>
+                  <dt>{sideLabel[side]}</dt>
+                  <dd>{formatMoney(side === "back" ? room.back_total : room.doubt_total)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          {canTakeSide ? (
+            <div className="campaign-choices">
+              {sides.map((choice) => (
+                <div key={choice}>
+                  <button
+                    className={`button campaign-choice campaign-choice-${choice}`}
+                    type="button"
+                    disabled={draftLocked || Boolean(guest?.side && guest.side !== choice)}
+                    onClick={() => begin(choice)}
+                  >
+                    {guest?.side === choice ? `Add to ${sideLabel[choice]}` : `${sideLabel[choice]} ${room.challenger_name}`}
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                  <p>{prompts[choice]}</p>
+                </div>
               ))}
             </div>
-          </fieldset>
-          <p>{draft.side === "back"
-            ? `Reserve ${formatMoney(draft.amount)}. Under the simulated rules, the pledge goes to the challenger on success and returns to you on a miss.`
-            : `Risk ${formatMoney(draft.amount)}. Under the simulated rules, a miss returns your stake and can award up to ${formatMoney(draft.amount)} in profit.`}
-          </p>
-          {!guest?.alias && (
-            <div className="identity-fields">
-              <label>
-                Public alias
-                <input
-                  name="alias"
-                  autoComplete="nickname"
-                  maxLength={24}
-                  required
-                  value={draft.alias}
-                  disabled={pending || retryOnly}
-                  onChange={(event) => setDraft({ ...draft, alias: event.target.value })}
-                />
-              </label>
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  required
-                  checked={draft.adult}
-                  disabled={pending || retryOnly}
-                  onChange={(event) => setDraft({ ...draft, adult: event.target.checked })}
-                />
-                I’m 18 or older.
-              </label>
+          ) : isWithdrawn && <p className="campaign-closed" role="status">Reserved amounts were returned.</p>}
+
+          {draft && (isOpen || draftLocked) && (
+            <form key={draft.side} className="position-form campaign-form" onSubmit={submit} ref={form} tabIndex={-1} aria-label="Confirm position">
+              <SectionTitle>{sideLabel[draft.side]} {room.challenger_name}</SectionTitle>
+              <fieldset disabled={draftLocked}>
+                <legend>Choose a simulated amount</legend>
+                <p className="quiet">
+                  {guest ? `${formatMoney(guest.balance)} available` : `You start with ${formatMoney(initialGuestBalance)}.`}
+                </p>
+                <div className="amount-buttons">
+                  {positionAmounts.map((amount) => (
+                    <button
+                      className="button amount-button"
+                      type="button"
+                      key={amount}
+                      aria-pressed={draft.amount === amount}
+                      onClick={() => setDraft({ ...draft, amount })}
+                    >{formatMoney(amount)}</button>
+                  ))}
+                </div>
+              </fieldset>
+              <p>{draft.side === "back"
+                ? `Reserve ${formatMoney(draft.amount)}. Your pledge goes to the challenger on success or returns to you on a miss.`
+                : `Risk ${formatMoney(draft.amount)}. On a miss, you get your stake back and can earn up to ${formatMoney(draft.amount)} in profit.`}
+              </p>
+              {!guest?.alias && (
+                <div className="identity-fields">
+                  <label>
+                    Public alias
+                    <input
+                      name="alias"
+                      autoComplete="nickname"
+                      maxLength={24}
+                      required
+                      disabled={draftLocked}
+                    />
+                  </label>
+                  <label className="checkbox">
+                    <input
+                      name="adult"
+                      type="checkbox"
+                      required
+                      disabled={draftLocked}
+                    />
+                    I’m 18 or older.
+                  </label>
+                </div>
+              )}
+              {error && <p role="alert" className="form-error">{error}</p>}
+              <p className="quiet">{simulatedMoneyNotice}</p>
+              <div className="form-actions">
+                <button className="button button-primary" type="submit" disabled={pending}>
+                  {pending ? "Confirming…" : retry ? "Retry confirmation" : `Confirm ${formatMoney(draft.amount)}`}
+                </button>
+                <button className="button" type="button" disabled={draftLocked} onClick={() => setDraft(null)}>Cancel</button>
+              </div>
+            </form>
+          )}
+
+          {receipt && !isWithdrawn && (
+            <div className="receipt campaign-receipt" role="status" tabIndex={-1} ref={receiptBlock}>
+              <strong>{formatMoney(receipt.amount)} reserved</strong>
+              <span>{sideLabel[receipt.side]} · {formatMoney(receipt.balance)} available</span>
             </div>
           )}
-          {error && <p role="alert" className="form-error">{error}</p>}
-          <p className="quiet">{simulatedMoneyNotice}</p>
-          <div className="form-actions">
-            <button className="button button-primary" type="submit" disabled={pending}>
-              {pending ? "Confirming…" : retryOnly ? "Retry confirmation" : `Confirm ${formatMoney(draft.amount)}`}
-            </button>
-            <button className="button" type="button" disabled={pending || retryOnly} onClick={() => {
-              setDraft(null);
-              setError("");
-              intent.current = null;
-            }}>Cancel</button>
-          </div>
-        </form>
-      )}
 
-      {receipt && room.status !== "void" && (
-        <div className="receipt" role="status" tabIndex={-1} ref={receiptBlock}>
-          <strong>{formatMoney(receipt.amount)} reserved</strong>
-          <span>{receipt.side === "back" ? "Back" : "Doubt"} · {formatMoney(receipt.balance)} simulated balance</span>
-        </div>
-      )}
-
-      <div className="team-grid">
-        <Team side="back" positions={room.backers ?? []} total={room.back_total} heading={SectionTitle} />
-        <Team side="doubt" positions={room.doubters ?? []} total={room.doubt_total} heading={SectionTitle} />
-      </div>
-
-      {stake > 0 && (
-        <div className="chip-share">
-          <span className="eyebrow">Share of simulated stakes</span>
-          <div className="chip-bar" aria-label={`Back ${Math.round(percent)}%, Doubt ${100 - Math.round(percent)}%`} role="img">
-            <span style={{ width: `${percent}%` }} />
+          <div className="campaign-share">
+            <button className="button" type="button" onClick={copyLink}>Copy challenge link</button>
+            {firstPage && <Link className="text-link" href={roomLink}>Open challenge</Link>}
+            <span role="status">{shareStatus}</span>
           </div>
         </div>
-      )}
-
-      {room.activity?.length > 0 && (
-        <section className="activity" aria-label="Latest activity">
-          <SectionTitle>Latest activity</SectionTitle>
-          <ul>
-            {room.activity.slice(0, 5).map((entry, index) => (
-              <li key={`${entry.at}-${index}`}>
-                <span>{entry.alias} {entry.side === "back" ? "backed" : "doubted"}</span>
-                <span>{formatMoney(entry.chips)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <div className="share-row">
-        <button className="button" type="button" onClick={copyLink}>Copy challenge link</button>
-        {firstPage && <Link className="text-link" href={roomLink}>Open challenge</Link>}
-        <span role="status" className="quiet">{shareStatus}</span>
       </div>
 
-      {guest?.is_owner && room.status !== "void" && (
+      <div className="campaign-history">
+        <div className="campaign-teams">
+          {sides.map((side) => (
+            <Ledger
+              key={side}
+              title={side === "back" ? "Backers" : "Doubters"}
+              className={`campaign-team campaign-team-${side}`}
+              positions={(side === "back" ? room.backers : room.doubters) ?? []}
+              heading={SectionTitle}
+            />
+          ))}
+        </div>
+
+        {room.activity?.length > 0 && (
+          <Ledger title="Latest activity" className="campaign-activity" positions={room.activity.slice(0, 5)} heading={SectionTitle} />
+        )}
+      </div>
+
+      {guest?.is_owner && !isWithdrawn && (
         <div className="position-form">
           {voidConfirm ? (
             <>
-              <p>Return all reserved simulated amounts and close the challenge.</p>
+              <p>Return every reserved amount and close the challenge.</p>
               {voidError && <p className="form-error" role="alert">{voidError}</p>}
               <div className="form-actions">
                 <button className="button" type="button" disabled={voiding} onClick={withdraw}>

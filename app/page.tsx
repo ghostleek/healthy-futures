@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { readMarket, simulatedMoneyNotice } from "./market";
 import { Room } from "./room";
+import styles from "./home.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -10,24 +11,26 @@ export default async function Home() {
 
   return (
     <main id="main-content">
-      <section className="hero" aria-labelledby="home-title" data-enter>
-        <div className="hero-copy">
-          <h1 id="home-title">Will you win the bet on your health?</h1>
-          <p>Or lose your physique, $ and rep?</p>
-          <p className="hero-explainer">Set a health goal. Friends can back or doubt you. {simulatedMoneyNotice}</p>
-          <div className="hero-actions">
-            <Link className="button button-primary" href="/new">Make a promise <span aria-hidden="true">↗</span></Link>
-            <Link className="button" href={room ? "/c/alex" : "#alex"}>View Alex’s challenge</Link>
+      <section className={styles.hero} aria-labelledby="home-title" data-enter>
+        <div className={styles.copy}>
+          <h1 id="home-title">Put your goal <span>on the line.</span></h1>
+          <p>Set a health goal. Friends can back you or bet against you. {simulatedMoneyNotice}</p>
+          <div className={styles.actions}>
+            <Link className="button button-primary" href="/new">Start a challenge <span aria-hidden="true">↗</span></Link>
+            <Link className="text-link" href={room ? "/c/alex" : "#alex"}>View Alex’s challenge <span aria-hidden="true">{room ? "↗" : "↓"}</span></Link>
           </div>
         </div>
-        <Image
-          className="hero-art"
-          src="/art/health-futures-duo.svg"
-          alt=""
-          width={460}
-          height={330}
-          priority
-        />
+        <div className={styles.poster}>
+          <Image
+            className={styles.illustration}
+            src="/art/health-futures-duo.svg"
+            alt=""
+            width={460}
+            height={330}
+            loading="eager"
+            fetchPriority="high"
+          />
+        </div>
       </section>
 
       <div id="alex" className="featured-room">

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { stripeTestKey } from "./stripe-demo/stripe";
 import "./globals.css";
-import "./room-money.css";
 
 const origin = process.env.NEXT_PUBLIC_SITE_URL
   || (process.env.VERCEL_PROJECT_PRODUCTION_URL

@@ -1,10 +1,14 @@
+.header,
+.form {
+  max-width: 780px;
+  margin-inline: auto;
+}
+
 .header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(180px, .42fr);
   align-items: end;
   gap: clamp(16px, 4vw, 32px);
-  max-width: 780px;
-  margin-inline: auto;
   margin-bottom: clamp(24px, 5vw, 44px);
 }
 
@@ -20,11 +24,16 @@
   font-size: clamp(16px, 2.4vw, 19px);
 }
 
-.budget {
-  padding: clamp(14px, 2.4vw, 20px);
-  border: 1.5px solid var(--ink);
+.budget,
+.previewStake {
+  border: 1px solid var(--ink);
   border-radius: 10px;
   background: var(--lime);
+}
+
+.budget {
+  padding: clamp(14px, 2.4vw, 20px);
+  border-width: 1.5px;
   box-shadow: 4px 4px 0 var(--ink);
 }
 
@@ -50,8 +59,6 @@
 .form {
   display: grid;
   gap: 20px;
-  max-width: 780px;
-  margin-inline: auto;
   padding: clamp(16px, 4vw, 32px);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -62,9 +69,6 @@
 .checks {
   display: grid;
   min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 
 .fields { gap: 12px; }
@@ -111,19 +115,13 @@
   display: grid;
   grid-template-columns: minmax(155px, 1.4fr) minmax(0, 1fr) minmax(0, .8fr);
   align-items: center;
-  column-gap: 16px;
-  row-gap: 10px;
+  gap: 10px 16px;
   margin-top: 10px;
 }
 
 .facts dd { font-weight: 700; }
 
-.previewStake {
-  padding: 12px 14px;
-  border: 1px solid var(--ink);
-  border-radius: 10px;
-  background: var(--lime);
-}
+.previewStake { padding: 12px 14px; }
 
 @media (max-width: 600px) {
   .header { grid-template-columns: 1fr; }

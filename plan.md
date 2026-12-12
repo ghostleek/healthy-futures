@@ -4,7 +4,7 @@ Spec Kit · 10 December 2026 · [Feature spec](spec.md)
 
 ## Summary
 
-Use one Next.js App Router app with TypeScript and Tailwind, and deploy on Vercel. Supabase is confirmed for Auth, Postgres and Realtime. Use the same room for the pinned root and the shareable market URL. Guests can participate asynchronously until the fixed cutoff and read the room afterward. Put the signed-out experience first. Use synthetic fixtures in the public repository and discard raw demo measurements after validation.
+Use one Next.js App Router app with TypeScript and plain CSS, and deploy on Vercel. Supabase is confirmed for Auth, Postgres and Realtime. Use the same room for the pinned root and the shareable market URL. Guests can participate asynchronously until the fixed cutoff and read the room afterward. Put the signed-out experience first. Use synthetic fixtures in the public repository and discard raw demo measurements after validation.
 
 ## Working slices
 

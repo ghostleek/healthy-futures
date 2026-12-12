@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 
 export type Side = "back" | "doubt";
 
@@ -176,6 +176,23 @@ export function marketClient() {
 
   browser ??= createClient(supabaseUrl, supabaseKey);
   return browser;
+}
+
+export async function ensureMarketSession(client: SupabaseClient): Promise<Session> {
+  const { data, error } = await client.auth.getSession();
+  if (error) throw error;
+  if (data.session) return data.session;
+
+  const signIn = await client.auth.signInAnonymously();
+  if (signIn.error) throw signIn.error;
+  if (!signIn.data.session) throw new Error("We couldn’t start a guest session. Try again.");
+  return signIn.data.session;
+}
+
+export function marketErrorMessage(cause: unknown, fallback = "") {
+  return cause && typeof cause === "object" && "message" in cause && typeof cause.message === "string"
+    ? cause.message
+    : fallback;
 }
 
 export async function readMarket(slug: string) {

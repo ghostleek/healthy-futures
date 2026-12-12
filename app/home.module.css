@@ -1,9 +1,9 @@
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  grid-template-columns: var(--split-columns);
   align-items: center;
   gap: clamp(24px, 5vw, 68px);
-  padding: clamp(28px, 6vw, 80px) clamp(16px, 4.6vw, 48px);
+  padding: clamp(28px, 6vw, 80px) var(--content-gutter);
   border-bottom: 1px solid var(--ink);
 }
 
@@ -30,10 +30,13 @@
 }
 
 .actions a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
-.actions a:first-child { border-radius: 6px; padding-inline: 16px; box-shadow: 3px 3px 0 var(--ink); }
-.actions a:first-child:hover { transform: translateY(-2px); }
-.actions a:first-child:active { transform: translateY(2px); }
-.actions a:last-child:hover { text-decoration-thickness: 2px; }
+.actions :global(.button) { border-radius: 6px; padding-inline: 16px; box-shadow: 3px 3px 0 var(--ink); }
+.actions :global(.text-link):hover { text-decoration-thickness: 2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .actions :global(.button):hover { transform: translateY(-2px); }
+  .actions :global(.button):active { transform: translateY(2px); }
+}
 
 .poster {
   display: grid;
@@ -84,7 +87,7 @@
 }
 
 @media (max-width: 680px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 24px; }
+  .hero { gap: 20px; padding-block: 24px; }
   .copy h1 { font-size: clamp(45px, 11vw, 72px); }
   .poster { aspect-ratio: auto; height: clamp(152px, 47vw, 260px); }
   .illustration { width: min(100%, 420px); height: 120%; position: absolute; }
@@ -93,8 +96,4 @@
 @media (max-width: 385px) {
   .actions { gap: 3px 10px; margin-top: 13px; }
   .actions a { font-size: 13px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .actions a:first-child:hover { transform: none; }
 }

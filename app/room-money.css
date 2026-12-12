@@ -4,17 +4,25 @@
   padding-block: clamp(28px, 5vw, 66px);
 }
 
+#challenge-title,
+.campaign-goal,
+.campaign-total,
+.campaign-choice,
+.campaign-share [role="status"],
+.campaign-ledger {
+  overflow-wrap: anywhere;
+}
+
 .campaign-main,
 .campaign-history {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  grid-template-columns: var(--split-columns);
   gap: var(--campaign-gap);
   align-items: start;
 }
 
 .campaign-intro {
   display: grid;
-  min-width: 0;
   gap: clamp(12px, 2vw, 24px);
 }
 
@@ -29,8 +37,6 @@
 .campaign-portrait {
   width: clamp(58px, 7vw, 78px);
   aspect-ratio: 1;
-  height: auto;
-  display: block;
   flex: none;
   border-radius: 50%;
 }
@@ -47,16 +53,13 @@
 .money-room #challenge-title {
   max-width: 13ch;
   font-size: clamp(39px, 6.6vw, 81px);
-  line-height: .98;
   letter-spacing: -.055em;
-  overflow-wrap: anywhere;
 }
 
 .campaign-goal {
   font: 700 clamp(18px, 2.4vw, 26px)/1.18 var(--display);
   letter-spacing: -.035em;
   text-wrap: pretty;
-  overflow-wrap: anywhere;
 }
 
 .campaign-facts {
@@ -76,16 +79,17 @@
 }
 
 .campaign-facts dd { font-weight: 700; }
+.campaign-host-stake, .campaign-split dd, .campaign-total, .campaign-ledger strong {
+  font-variant-numeric: tabular-nums;
+}
 .campaign-facts .campaign-host-stake {
   font: 700 25px/1 var(--display);
   letter-spacing: -.015em;
-  font-variant-numeric: tabular-nums;
 }
 
 .campaign-panel {
   display: grid;
   gap: 18px;
-  min-width: 0;
   padding: clamp(16px, 2.5vw, 28px);
   background: var(--ink);
   border-radius: 20px;
@@ -93,11 +97,16 @@
 }
 
 .campaign-chart-head,
-.campaign-split {
+.campaign-split,
+.campaign-ledger li {
   display: flex;
   justify-content: space-between;
-  align-items: center;
   flex-wrap: wrap;
+}
+
+.campaign-chart-head,
+.campaign-split {
+  align-items: center;
   gap: 6px 12px;
   font-size: 13px;
   font-weight: 700;
@@ -123,14 +132,10 @@
   color: var(--lime);
   font: 700 clamp(45px, 6.2vw, 81px)/.95 var(--display);
   letter-spacing: -.035em;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 
-.campaign-total-label {
-  color: #efeadd;
-  font-size: 14px;
-}
+.campaign-total-label, .campaign-choices p { color: #efeadd; }
+.campaign-total-label { font-size: 14px; }
 
 .campaign-meter {
   display: flex;
@@ -142,10 +147,7 @@
 }
 
 .campaign-meter-filled { background: var(--doubt); }
-.campaign-meter span {
-  background: var(--pink);
-  transition: width .2s ease;
-}
+.campaign-meter span { background: var(--pink); }
 
 .campaign-split {
   align-items: start;
@@ -169,7 +171,6 @@
   margin-top: 3px;
   font: 700 clamp(19px, 2.5vw, 26px)/1 var(--display);
   letter-spacing: -.015em;
-  font-variant-numeric: tabular-nums;
 }
 
 .campaign-choices,
@@ -182,33 +183,31 @@
 .campaign-choices p {
   margin-top: 6px;
   font-size: 13px;
-  color: #efeadd;
 }
 
-.money-room .campaign-choice {
-  width: 100%;
+.campaign-choice {
+  --button-fill: var(--pink);
+  --button-hover: var(--pink-hover);
+  --button-border: transparent;
   min-height: 48px;
-  height: 100%;
   justify-content: space-between;
-  border-color: transparent;
   text-align: left;
-  overflow-wrap: anywhere;
 }
 
 .campaign-choices > div {
   display: grid;
   grid-template-rows: 1fr auto;
-  min-width: 0;
 }
 .campaign-choice span { flex: none; }
-.money-room .campaign-choice-back { background: var(--pink); }
-.money-room .campaign-choice-back:hover:not(:disabled) { background: var(--pink-hover); }
-.money-room .campaign-choice-doubt { background: var(--doubt); }
-.money-room .campaign-choice-doubt:hover:not(:disabled) { background: var(--doubt-hover); }
+.campaign-choice-doubt {
+  --button-fill: var(--doubt);
+  --button-hover: var(--doubt-hover);
+}
+
+.campaign-closed, .campaign-share { border-top: 1px solid var(--campaign-rule); }
 
 .campaign-closed {
   padding-top: 14px;
-  border-top: 1px solid var(--campaign-rule);
   font-weight: 700;
 }
 
@@ -229,7 +228,6 @@
 
 .campaign-share {
   padding-top: 12px;
-  border-top: 1px solid var(--campaign-rule);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -238,22 +236,18 @@
 }
 
 .campaign-share .button {
-  color: var(--paper);
-  background: transparent;
-  border-color: #a4a094;
+  --button-text: var(--paper);
+  --button-fill: transparent;
+  --button-border: #a4a094;
+  --button-hover: var(--campaign-rule);
 }
-
-.campaign-share .button:hover:not(:disabled) { background: var(--campaign-rule); }
 
 .campaign-share .text-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
 }
-.campaign-share [role="status"] {
-  width: 100%;
-  overflow-wrap: anywhere;
-}
+.campaign-share [role="status"] { width: 100%; }
 .campaign-share [role="status"]:not(:empty) { margin-top: 8px; }
 
 .campaign-share :focus-visible,
@@ -268,7 +262,6 @@
 .campaign-teams { gap: 12px; }
 
 .campaign-team {
-  min-width: 0;
   border-top: 5px solid var(--pink);
   padding: 12px;
   border-radius: 9px;
@@ -288,27 +281,18 @@
 .campaign-ledger { margin-top: 8px; }
 
 .campaign-ledger li {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
   gap: 0 8px;
   padding-block: 6px;
   border-bottom: 1px solid rgb(32 33 31 / 14%);
   font-size: 14px;
-  overflow-wrap: anywhere;
 }
 
-.campaign-ledger strong {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
+.campaign-ledger strong { white-space: nowrap; }
 
 @media (max-width: 680px) {
-  .campaign-main,
-  .campaign-history { grid-template-columns: minmax(0, 1fr); }
   .money-room #challenge-title { font-size: clamp(38px, 10vw, 60px); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .campaign-meter span { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .campaign-meter span { transition: width .2s ease; }
 }
